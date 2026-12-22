@@ -127,6 +127,11 @@
   <link rel="stylesheet" href="CSS/black-orange-theme.css?v=20261213purple1">
   <link rel="stylesheet" href="CSS/membership-benefits.css?v=20261217members1">
 
+  <!-- Study overlay is hidden for now. Remove this style and the hidden class on #educational-cloak to turn it back on. -->
+  <style id="nx-study-cloak-off">
+    #educational-cloak { display: none !important; }
+  </style>
+
   <script>
     (function() {
       const savedTheme = localStorage.getItem('selectedTheme') || 'default';
@@ -608,7 +613,7 @@
     </div>
   </div>
 
-  <div id="educational-cloak" role="note" aria-labelledby="academic-title">
+  <div id="educational-cloak" class="hidden" style="display:none !important" aria-hidden="true" role="note" aria-labelledby="academic-title">
     <div class="educational-content-card">
       <div class="edu-brandbar">
         <div class="edu-crest" aria-hidden="true">NX</div>
