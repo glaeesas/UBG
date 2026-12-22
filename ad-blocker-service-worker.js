@@ -314,12 +314,12 @@ function siteCdnFetch(request, base) {
   var u = new URL(request.url);
   var site = sitePath(u.pathname);
   var headers = new Headers();
+  /* Send Range (a safe header) so audio and video can seek. Do not send
+     If-Range or If-None-Match: they are not safe headers, so the browser
+     would first send an OPTIONS preflight, GitHub Pages answers 405, and the
+     fetch would fail and drop back to the R2 bucket. */
   var range = request.headers.get('range');
   if (range) headers.set('Range', range);
-  var ifRange = request.headers.get('if-range');
-  if (ifRange) headers.set('If-Range', ifRange);
-  var etag = request.headers.get('if-none-match');
-  if (etag) headers.set('If-None-Match', etag);
   var method = request.method === 'HEAD' ? 'HEAD' : 'GET';
   return fetch(base + site + u.search, {
     method: method,
