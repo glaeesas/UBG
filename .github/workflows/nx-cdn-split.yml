@@ -1,0 +1,46 @@
+name: Pull game and chat files from CDN repos
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  split:
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: Update worker, 404 page and chat worker loaders
+        run: |
+          set -euo pipefail
+          test -f .github/ubg-cdn-patch.py
+          python3 .github/ubg-cdn-patch.py
+          node --check ad-blocker-service-worker.js
+          printf '%s\n' '/* Loads the real chat push worker from the separate chat repo. This small file must stay on this address because browsers load push worker scripts directly. */' "importScripts('https://glaxyias.github.io/nullx-chat/chat/push-notification-worker.js');" > chat/push-notification-worker.js
+          printf '%s\n' '/* Old worker address. The real worker code lives in the separate chat repo. */' "importScripts('/UBG/chat/push-notification-worker.js');" > chat/sw.js
+          grep -q "GAMES_CDN_BASE = 'https://glaxyias.github.io/nullx-games'" ad-blocker-service-worker.js
+          grep -q "CHAT_CDN_BASE = 'https://glaxyias.github.io/nullx-chat'" ad-blocker-service-worker.js
+          grep -q 'nx_cdn_reload' 404.html
+      - name: Remove local game and chat copies
+        run: |
+          set -euo pipefail
+          find g -mindepth 1 -maxdepth 1 ! -name '_sync' -exec rm -rf -- {} +
+          find chat -mindepth 1 -maxdepth 1 ! -name 'sw.js' ! -name 'push-notification-worker.js' -exec rm -rf -- {} +
+          test -f g/_sync/sync.js
+          test -f g/_sync/cloud-sync.js
+          test -f chat/sw.js
+          test -f chat/push-notification-worker.js
+          test "$(find g -type f | wc -l)" -eq 2
+          test "$(find chat -type f | wc -l)" -eq 2
+          test -z "$(find g -mindepth 1 -maxdepth 1 -type d ! -name '_sync' -print -quit)"
+          rm -f .github/ubg-cdn-patch.py
+          du -sh .
+      - name: Commit
+        run: |
+          set -euo pipefail
+          git config user.name "glaeesas"
+          git config user.email "glaeesas@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Pull game and chat files from the GLAXYIAS repos"
+          git push origin HEAD:main
