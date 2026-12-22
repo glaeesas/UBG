@@ -5,10 +5,12 @@
  * which an in-page blocker cannot always reach; those requests still pass through this worker.
  * Everything that is not an ad is fetched normally and never cached.
  *
- * Game files live in the nullx-games R2 bucket under the old Games/ keys. The public game
- * path is now /g/. Requests for /g/ are answered from the bucket (mapped to the old Games/
- * keys) or from the GitHub Pages copy, so a game keeps its saves (localStorage belongs to
- * this site) and the close guard / terms gate below. Old /Games/ links redirect to /g/.
+ * Game files live in the GLAXYIAS/nullx-games repo and chat files live in the GLAXYIAS/nullx-chat
+ * repo. Both are served by GitHub Pages, and this worker pulls them from there. The public
+ * /g/ and /chat/ paths stay on this site, so games and chat keep their saves and sign-in
+ * (localStorage belongs to this site) and the close guard / terms gate below still work.
+ * The R2 bucket is only a backup copy for files that are not in the games repo.
+ * Old /Games/ links redirect to /g/.
  */
 var AD_HOSTS = [
   'googlesyndication.com', 'googleadservices.com', 'doubleclick.net', 'googletagmanager.com',
@@ -53,6 +55,8 @@ self.addEventListener('activate', function (event) { event.waitUntil(self.client
  */
 var GAMES_BUCKET = 'https://pub-73e000427ec547d69dd99e78cd74442e.r2.dev';
 var GAMES_FROM_BUCKET = true;
+var GAMES_CDN_BASE = 'https://glaxyias.github.io/nullx-games';
+var CHAT_CDN_BASE = 'https://glaxyias.github.io/nullx-chat';
 
 /* The site lives under /UBG/ on GitHub Pages. This worker's scope is that
  * folder, so requests carry the /UBG prefix while the R2 bucket keeps the
@@ -73,6 +77,22 @@ function isGameUrl(url) {
     var p = sitePath(u.pathname);
     if (p.indexOf('/g/') !== 0) return false;
     if (p.indexOf('/g/_sync/') === 0) return false;
+    return true;
+  } catch (e) {
+    return false;
+  }
+}
+
+function isChatUrl(url) {
+  try {
+    var u = new URL(url);
+    if (u.origin !== self.location.origin) return false;
+    var p = sitePath(u.pathname);
+    if (p !== '/chat' && p.indexOf('/chat/') !== 0) return false;
+    /* These two tiny files stay in this repo. Browsers load a push worker
+       script directly, so it must exist on this address. They load the real
+       worker from the chat repo. */
+    if (p === '/chat/push-notification-worker.js' || p === '/chat/sw.js') return false;
     return true;
   } catch (e) {
     return false;
@@ -288,6 +308,59 @@ function localFirst(request) {
   });
 }
 
+/* Pull a file from a GitHub Pages repo (a CDN address) for a /UBG/ path.
+ * The browser keeps its /UBG/ address, so site sign-in, saves and scripts work. */
+function siteCdnFetch(request, base) {
+  var u = new URL(request.url);
+  var site = sitePath(u.pathname);
+  var headers = new Headers();
+  var range = request.headers.get('range');
+  if (range) headers.set('Range', range);
+  var ifRange = request.headers.get('if-range');
+  if (ifRange) headers.set('If-Range', ifRange);
+  var etag = request.headers.get('if-none-match');
+  if (etag) headers.set('If-None-Match', etag);
+  var method = request.method === 'HEAD' ? 'HEAD' : 'GET';
+  return fetch(base + site + u.search, {
+    method: method,
+    headers: headers,
+    mode: 'cors',
+    credentials: 'omit',
+    redirect: 'follow'
+  }).then(function (response) {
+    /* GitHub Pages redirects a folder link to add the slash. Keep that slash
+       on our own address too, so the page's relative links stay correct. */
+    if (response.ok && !looksLikeFile(site) && site.charAt(site.length - 1) !== '/') {
+      var finalPath = '';
+      try { finalPath = new URL(response.url).pathname; } catch (e) {}
+      if (finalPath.charAt(finalPath.length - 1) === '/') {
+        return Response.redirect(u.origin + SITE_BASE + site + '/' + u.search, 301);
+      }
+    }
+    return response;
+  });
+}
+
+function gamesCdnFirst(request) {
+  return siteCdnFetch(request, GAMES_CDN_BASE).then(function (response) {
+    if (response.ok || response.status === 304) return withSiteCache(response);
+    if (response.status >= 300 && response.status < 400) return response;
+    return bucketFetch(request);
+  }).catch(function () {
+    return bucketFetch(request);
+  });
+}
+
+function chatCdnFirst(request) {
+  return siteCdnFetch(request, CHAT_CDN_BASE).then(function (response) {
+    if (response.ok || response.status === 304) return withSiteCache(response);
+    if (response.status >= 300 && response.status < 400) return response;
+    return fetch(request);
+  }).catch(function () {
+    return fetch(request);
+  });
+}
+
 /* Large Class of '09 media comes from raw GitHub; small runtime files stay in R2.
  * raw GitHub hides Content-Range on cross-origin reads, which breaks video, so
  * never send Range and return one full 200 response with the right file type. */
@@ -322,7 +395,7 @@ function gameResponse(request) {
   var raw = rawMediaUrl(request.url);
   if (raw) return rawMediaFetch(request, raw);
   if (isBucketAsset(new URL(request.url).pathname)) return bucketFetch(request);
-  return localFirst(request);
+  return gamesCdnFirst(request);
 }
 
 
@@ -569,6 +642,10 @@ self.addEventListener('fetch', function (event) {
       event.respondWith(Response.redirect(legacySync, 301));
       return;
     }
+  }
+  if ((request.method === 'GET' || request.method === 'HEAD') && isChatUrl(request.url)) {
+    event.respondWith(chatCdnFirst(request));
+    return;
   }
   if (request.method === 'GET' && request.mode === 'navigate' && isLegacyGameUrl(request.url)) {
     var legacy = new URL(request.url);

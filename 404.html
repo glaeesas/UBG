@@ -37,6 +37,22 @@
       location.replace(base + '/g/' + h + tail + q);
     }).catch(function () { location.replace(base + '/' + q); });
   }
+  /* Game and chat files come from GitHub Pages repos. A direct link in a fresh
+     browser hits this 404 page before the service worker is ready; start the
+     worker, then reload so it can pull the file from the repo. */
+  if ((p.indexOf('/g/') === 0 || p.indexOf('/chat/') === 0) && 'serviceWorker' in navigator) {
+    try {
+      if (!sessionStorage.getItem('nx_cdn_reload')) {
+        sessionStorage.setItem('nx_cdn_reload', '1');
+        navigator.serviceWorker.ready.then(function () {
+          if (navigator.serviceWorker.controller) { location.reload(); return; }
+          navigator.serviceWorker.addEventListener('controllerchange', function () { location.reload(); }, { once: true });
+          setTimeout(function () { location.reload(); }, 1500);
+        }).catch(function () {});
+        return;
+      }
+    } catch (e) {}
+  }
 })();
 </script>
   <meta charset="UTF-8">
