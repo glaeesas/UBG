@@ -22,9 +22,6 @@ jobs:
           set -euo pipefail
           git clone --depth 1 https://github.com/glaeesas/glaeesas.github.io.git /tmp/nx-source
           tar -C /tmp/nx-source --exclude=.git --exclude=.github -cf - . | tar -C . -xf -
-          mkdir -p .github/workflows
-          cp /tmp/nx-source/.github/workflows/static.yml .github/workflows/static.yml
-          test -f .github/workflows/static.yml
           test -f index.html
           test -f ad-blocker-service-worker.js
           python3 - <<'PY2'
@@ -86,7 +83,7 @@ jobs:
       - name: Commit
         run: |
           set -euo pipefail
-          rm -f .github/ubg_patch.py .github/ubg-p-* .github/workflows/nx-setup-ubg.yml
+          rm -f .github/ubg_patch.py .github/ubg-p-*
           git config user.name "glaeesas"
           git config user.email "glaeesas@users.noreply.github.com"
           git add -A
