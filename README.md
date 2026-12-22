@@ -1,5 +1,7 @@
 # Null_X
 
+Site: https://glaeesas.github.io/UBG/
+
 ## Cool isn't it? 
 
 > [!NOTE]
