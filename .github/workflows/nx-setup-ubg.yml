@@ -1,0 +1,94 @@
+name: Build UBG
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  setup:
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Copy source and apply patch
+        run: |
+          set -euo pipefail
+          git clone --depth 1 https://github.com/glaeesas/glaeesas.github.io.git /tmp/nx-source
+          tar -C /tmp/nx-source --exclude=.git --exclude=.github -cf - . | tar -C . -xf -
+          mkdir -p .github/workflows
+          cp /tmp/nx-source/.github/workflows/static.yml .github/workflows/static.yml
+          test -f .github/workflows/static.yml
+          test -f index.html
+          test -f ad-blocker-service-worker.js
+          python3 - <<'PY2'
+          import base64, gzip
+          from pathlib import Path
+          parts = sorted(Path('.github').glob('ubg-p-*'))
+          assert len(parts) == 59, len(parts)
+          payload = base64.b64decode(''.join(''.join(p.read_text().split()) for p in parts))
+          script = gzip.decompress(payload)
+          assert len(script) == 46572, len(script)
+          Path('.github/ubg_patch.py').write_bytes(script)
+          PY2
+          python3 .github/ubg_patch.py > /tmp/patch.log
+          sed -n '1,12p' /tmp/patch.log
+          grep '^  \* ' /tmp/patch.log | sed 's/^  \* //' > /tmp/changed-files.txt
+          echo "changed files: $(wc -l < /tmp/changed-files.txt)"
+          python3 .github/ubg_patch.py --check | tee /tmp/check.log
+          grep -q 'would change 0 files' /tmp/check.log
+          fails=0; count=0
+          while IFS= read -r f; do
+            case "$f" in *.js|*.cjs|*.mjs) ;; *) continue ;; esac
+            count=$((count + 1))
+            if ! node --check "$f" > /dev/null 2>&1; then echo "JS syntax problem: $f"; fails=$((fails + 1)); fi
+          done < /tmp/changed-files.txt
+          echo "changed JS files checked: $count, failures: $fails"
+          test "$fails" -eq 0
+          python3 - <<'PY2'
+          import json
+          from pathlib import Path
+          s = Path('JS/nullx-app.js').read_text(encoding='utf-8')
+          pos = s.index('let _0xData = ') + len('let _0xData = ')
+          data, _ = json.JSONDecoder().raw_decode(s[pos:])
+          assert len(data) == 1343, len(data)
+          assert '../g/' not in s and '/UBG/g/' in s and '/UBG/UBG' not in s
+          missing = []
+          for game in data:
+              for field in ('url', 'image'):
+                  value = game.get(field) or ''
+                  if value.startswith('/UBG/'):
+                      rel = value[5:].split('?', 1)[0].split('#', 1)[0]
+                      if not Path(rel).is_file(): missing.append((game.get('id'), field, value))
+          assert not missing, missing[:5]
+          sw = Path('ad-blocker-service-worker.js').read_text(encoding='utf-8')
+          for needle in ["var SITE_BASE = '/UBG';", "'/UBG/?nxauth=required&next=' + encodeURIComponent(next)", "var GAMES_BUCKET = 'https://pub-73e000427ec547d69dd99e78cd74442e.r2.dev';", "old.origin + SITE_BASE + '/g/' + code + (tail || '/') + old.search", "self.location.origin + SITE_BASE + '/JS/leave-confirmation.js?v=20261208all2"]:
+              assert needle in sw, needle
+          src_sw = Path('/tmp/nx-source/ad-blocker-service-worker.js').read_text(encoding='utf-8')
+          assert src_sw.count('pub-73e000427ec547d69dd99e78cd74442e.r2.dev') == sw.count('pub-73e000427ec547d69dd99e78cd74442e.r2.dev')
+          assert "method: 'PUT'" not in sw and "method: 'POST'" not in sw and "method: 'DELETE'" not in sw
+          idx = Path('index.html').read_text(encoding='utf-8')
+          assert '<script src="/UBG/JS/ad-blocker.js' in idx and 'src="/JS/' not in idx
+          ab = Path('JS/ad-blocker.js').read_text(encoding='utf-8')
+          assert 'register("/UBG/ad-blocker-service-worker.js?v=20261208all2", { scope: "/UBG/", updateViaCache: "none" })' in ab
+          assert "API + '/polls'" in Path('polls/polls-page.js').read_text(encoding='utf-8')
+          assert "location.origin + '/UBG/g/' + gameId + '/index.html'" in Path('JS/frame-tab-fix.js').read_text(encoding='utf-8')
+          assert '/UBG/version.json' in s
+          print('checks passed:', len(data), 'games')
+          PY2
+          python3 -m py_compile scripts/scramble-page-text.py
+      - name: Commit
+        run: |
+          set -euo pipefail
+          rm -f .github/ubg_patch.py .github/ubg-p-* .github/workflows/nx-setup-ubg.yml
+          git config user.name "glaeesas"
+          git config user.email "glaeesas@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Move the Null X site to glaeesas.github.io/UBG and update every link"
+          git push origin HEAD:main
