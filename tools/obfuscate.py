@@ -121,6 +121,8 @@ NO_SR_TAGS = {"h1", "h2", "h3", "h4", "h5", "h6", "td", "th"}
 JS_HOOK_CLASSES = {
     "card-title", "card-sub", "pf-name", "theme-card", "theme-option",
     "status-title",
+    # JS/account-sign-in.js rewrites this hint when the sign-in gate switches mode.
+    "nx-auth-foot",
 }
 
 TAG_NAME_RE = re.compile(r"[A-Za-z][A-Za-z0-9:-]*")
@@ -128,6 +130,7 @@ ATTR_RE = re.compile(
     r"""([^\s=/>]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+)))?"""
 )
 CLOSE_HEAD_RE = re.compile(r"</head\s*>", re.IGNORECASE)
+FONT_URL_RE = re.compile(r'url\("\.\./fonts/sc\.woff2(?:\?v=[0-9a-f]+)?"\)')
 
 
 class BuildError(Exception):
@@ -654,16 +657,33 @@ def text_escape(value):
     return html.escape(value, quote=False)
 
 
-def make_head_snippet(rel):
+def version_css(css_text, font_version):
+    """Point the stylesheet at this build's font and return (css, css_version).
+
+    GitHub Pages caches files for 10 minutes. A version query in the page's
+    links and inside the stylesheet keeps a new build from pairing new
+    ciphertext with an old cached font after the character set changes.
+    """
+    new_url = f'url("../fonts/sc.woff2?v={font_version}")'
+    versioned, count = FONT_URL_RE.subn(new_url, css_text, count=1)
+    if count != 1:
+        raise BuildError(
+            'Font stylesheet must contain url("../fonts/sc.woff2") exactly once.'
+        )
+    css_version = hashlib.sha256(versioned.encode("utf-8")).hexdigest()[:10]
+    return versioned, css_version
+
+
+def make_head_snippet(rel, css_version, font_version):
     prefix = "../" * rel.count("/")
     return (
-        f'  <link rel="stylesheet" href="{prefix}CSS/sc-font.css">\n'
-        f'  <link rel="preload" href="{prefix}fonts/sc.woff2" as="font" '
+        f'  <link rel="stylesheet" href="{prefix}CSS/sc-font.css?v={css_version}">\n'
+        f'  <link rel="preload" href="{prefix}fonts/sc.woff2?v={font_version}" as="font" '
         f'type="font/woff2" crossorigin>\n'
     )
 
 
-def rewrite_page(page, mapping):
+def rewrite_page(page, mapping, css_version, font_version):
     path, rel, text, tree, all_nodes, selected = page
     if not selected:
         return text, 0, 0
@@ -738,7 +758,7 @@ def rewrite_page(page, mapping):
         if match is None:
             raise BuildError(f"{rel}: page has obfuscated text but no closing </head> tag.")
         head_close = match.start()
-    edits.append((head_close, head_close, make_head_snippet(rel)))
+    edits.append((head_close, head_close, make_head_snippet(rel, css_version, font_version)))
 
     edits.sort(key=lambda item: (item[0], item[1]))
     for index in range(1, len(edits)):
@@ -897,25 +917,45 @@ def main(argv=None):
             for node, _block in selected:
                 whitespace_chars.update(ch for ch in node.value if ch.isspace())
 
-        outputs = []
-        cipher_total = 0
-        block_total = 0
-        pages_changed = 0
-        for page in pages:
-            new_text, ciphers, blocks = rewrite_page(page, mapping)
-            outputs.append((page[0], new_text))
-            cipher_total += ciphers
-            block_total += blocks
-            if ciphers:
-                pages_changed += 1
+        # Build the font first (to a temp file) so its bytes can stamp the
+        # version query used in the page links and the stylesheet. Nothing is
+        # written to its real path or to the pages until every check passes.
+        out_font.parent.mkdir(parents=True, exist_ok=True)
+        tmp_font = out_font.with_name(out_font.name + ".build")
+        try:
+            if tmp_font.exists():
+                tmp_font.unlink()
+            build_font(base_font, tmp_font, mapping, whitespace_chars)
+            font_version = hashlib.sha256(tmp_font.read_bytes()).hexdigest()[:10]
+            versioned_css, css_version = version_css(css_text, font_version)
 
-        build_font(base_font, out_font, mapping, whitespace_chars)
+            outputs = []
+            cipher_total = 0
+            block_total = 0
+            pages_changed = 0
+            for page in pages:
+                new_text, ciphers, blocks = rewrite_page(
+                    page, mapping, css_version, font_version
+                )
+                outputs.append((page[0], new_text))
+                cipher_total += ciphers
+                block_total += blocks
+                if ciphers:
+                    pages_changed += 1
 
-        # Everything verified. Write the pages, then the debug map.
-        for path, new_text in outputs:
-            old_text = path.read_text(encoding="utf-8")
-            if new_text != old_text:
-                path.write_text(new_text, encoding="utf-8")
+            # Everything verified. Write the font, stylesheet, pages, then map.
+            os.replace(tmp_font, out_font)
+            css_path.write_text(versioned_css, encoding="utf-8")
+            for path, new_text in outputs:
+                old_text = path.read_text(encoding="utf-8")
+                if new_text != old_text:
+                    path.write_text(new_text, encoding="utf-8")
+        finally:
+            if tmp_font.exists():
+                try:
+                    tmp_font.unlink()
+                except OSError:
+                    pass
 
         stats = {
             "pages_scanned": len(pages),
@@ -924,6 +964,8 @@ def main(argv=None):
             "text_nodes": cipher_total,
             "characters": len(mapping),
             "font_bytes": out_font.stat().st_size,
+            "font_version": font_version,
+            "css_version": css_version,
         }
         write_map(map_path, mapping, stats)
 
@@ -932,7 +974,7 @@ def main(argv=None):
             f"across {pages_changed}/{len(pages)} pages; "
             f"{len(mapping)} characters mapped; "
             f"font: {out_font.relative_to(root) if out_font.is_relative_to(root) else out_font} "
-            f"({out_font.stat().st_size} bytes); map: {map_path}"
+            f"({out_font.stat().st_size} bytes, v={font_version}); map: {map_path}"
         )
         return 0
     except BuildError as exc:
