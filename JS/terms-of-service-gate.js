@@ -158,13 +158,25 @@
 
   /* Body text in the deployed pages is wrapped in .sc-f spans that use a
      glyph-remapped font. The plain words are already in each block's
-     aria-label, and each fake letter lines up one-to-one with a real letter
-     (with the same spacing), so put the real words back into the text spans.
-     The gate then shows normal text on every page, with no extra font needed. */
+     aria-label, and each fake letter lines up one-to-one with a real letter,
+     so put the real words back into the text spans. The gate then shows
+     normal text on every page, with no extra font needed. */
   function restorePlainText(doc) {
     var spans = doc.querySelectorAll('.sc-f');
     if (!spans.length) return;
     var states = [];
+
+    /* An obfuscated block has the plain text in its aria-label and a hidden
+       plain-text twin as a direct child (a <noscript> copy, plus .sc-sr on
+       blocks where screen readers ignore aria-label). */
+    function isBlock(el) {
+      if (!el || el.nodeType !== 1 || !el.getAttribute('aria-label')) return false;
+      for (var n = el.firstChild; n; n = n.nextSibling) {
+        if (n.nodeType !== 1) continue;
+        if (n.tagName === 'NOSCRIPT' || (n.classList && n.classList.contains('sc-sr'))) return true;
+      }
+      return false;
+    }
 
     function stateFor(block) {
       for (var s = 0; s < states.length; s++) {
@@ -182,27 +194,23 @@
     for (var i = 0; i < spans.length; i++) {
       var span = spans[i];
       var block = span.parentNode;
-      while (block && block.nodeType === 1 && !block.getAttribute('aria-label')) {
+      while (block && block.nodeType === 1 && !isBlock(block)) {
         block = block.parentNode;
       }
-      if (!block || block.nodeType !== 1) continue;
+      if (!isBlock(block)) continue;
       var state = stateFor(block);
       if (!state.chars.length) continue;
 
       var fake = splitChars(span.textContent || '');
       var real = '';
-      var space = false;
       for (var j = 0; j < fake.length; j++) {
-        if (/\s/.test(fake[j])) {
-          space = true;
-          continue;
-        }
-        if (space) {
-          space = false;
-          if (state.chars[state.at] === ' ') {
-            real += ' ';
-            state.at++;
-          }
+        if (/\s/.test(fake[j])) continue;
+        /* Take any spaces sitting at the cursor before this word. Fake text
+           can end a span without a space even when the plain text has one
+           (for example right before a bold word). */
+        while (state.chars[state.at] === ' ') {
+          real += ' ';
+          state.at++;
         }
         var next = state.chars[state.at];
         if (next === undefined) break;
