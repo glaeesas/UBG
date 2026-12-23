@@ -57,7 +57,8 @@ jobs:
           "$RUNNER_TEMP/nxvenv/bin/pip" install --quiet --disable-pip-version-check 'fonttools==4.69.1' 'brotli==1.2.1'
 
       - name: Obfuscate body text with the ScSans font
-        run: "$RUNNER_TEMP/nxvenv/bin/python" tools/obfuscate.py --map "$RUNNER_TEMP/sc-map.json"
+        run: |
+          "$RUNNER_TEMP/nxvenv/bin/python" tools/obfuscate.py --map "$RUNNER_TEMP/sc-map.json"
 
       # The readable page files stay in the repository. This step packs the page
       # text into a scrambled blob for the copy that is uploaded to Pages; a small
