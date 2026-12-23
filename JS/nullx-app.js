@@ -202,7 +202,7 @@ function attachChatEventListeners() {
 
 /* The tab name and picture used by the about:blank shell and the game player.
    A cloak can be a school site from Settings or a game ("game:<id>"). */
-var NX_SITE_ICON = "https://glaeesas.github.io/UBG/imgs/nullx-logo.png";
+var NX_SITE_ICON = "/UBG/imgs/nullx-logo.png";
 
 
 function nxAbsoluteUrl(raw) {
@@ -1869,7 +1869,7 @@ iframe { width: 100%; height: 100vh; border: 0; display: block; background: #000
 </style>
 </head>
 <body>
-<a href="https://glaeesas.github.io/UBG/" class="back-btn" id="nx-back-btn">&larr; Back To Home</a>
+<a href="/UBG/" class="back-btn" id="nx-back-btn">&larr; Back To Home</a>
 <div id="back-btn-hint">Right-click the button to choose its position or Custom drag.</div>
 <div id="back-btn-menu" role="menu" aria-label="Back button position">
   <div class="menu-title">Button Position</div>
@@ -1926,7 +1926,7 @@ iframe { width: 100%; height: 100vh; border: 0; display: block; background: #000
   var GAME_EST = ${JSON.stringify(gameEstimate)};
   var GAME_KEY = '${gameKeyJs}';
   var LOAD_TIMES_KEY = 'nx_load_times_v1';
-  var HOME_TARGET = 'https://glaeesas.github.io/UBG/';
+  var HOME_TARGET = '/UBG/';
   var POS_KEY = 'nx_back_btn_pos';
 
   var backBtn = document.getElementById('nx-back-btn');
@@ -2214,8 +2214,7 @@ iframe { width: 100%; height: 100vh; border: 0; display: block; background: #000
     skipCloseWarnSoon();
     var sameUrl = false;
     try {
-      sameUrl = (window.location.hostname === 'glaeesas.github.io' &&
-        (window.location.pathname === '/UBG/' || window.location.pathname === '/UBG/index.html') &&
+      sameUrl = ((window.location.pathname === '/UBG/' || window.location.pathname === '/UBG/index.html') &&
         !window.location.search && !window.location.hash);
     } catch (e) {}
     try {

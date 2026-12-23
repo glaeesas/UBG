@@ -27,7 +27,7 @@
     panicButton: false
   };
 
-  var SITE_ICON = 'https://glaeesas.github.io/UBG/imgs/nullx-logo.png';
+  var SITE_ICON = '/UBG/imgs/nullx-logo.png';
 
   /* Names and pictures come from JS/tab-cloak-presets.js, the one shared list
      used by Settings, this tab, game tabs and the auto-launch tab. */

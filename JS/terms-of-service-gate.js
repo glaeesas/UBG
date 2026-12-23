@@ -5,7 +5,9 @@
  * scrolled all the way to the bottom and pressed "I agree".
  *
  * - The terms themselves are read from TOS/terms-of-service.html (single source of truth),
- *   so editing that page updates the gate everywhere.
+ *   so editing that page updates the gate everywhere. The deployed page is
+ *   packed and uses the ScSans font, so the gate unpacks it and restores the
+ *   plain words from the page's own plain-text fallbacks before showing them.
  * - Acceptance is remembered in localStorage together with a signature of the
  *   terms text. If the terms change, the signature no longer matches and every
  *   visitor is asked to read and agree again. No manual version bump needed.
@@ -121,11 +123,112 @@
     return String(value || '').replace(/^W\//, '').trim();
   }
 
+  /* ---------------------------------------------------------- packed page */
+
+  /* Deployed pages are packed by scripts/scramble-page-text.py. Unpack the
+     Terms page the same way its own loader does so the gate reads the real
+     page. A readable page (local copy or old build) passes through as-is. */
+  function unpackPage(html) {
+    if (!html || html.indexOf('data-page-scramble') === -1) return html;
+    try {
+      if (typeof window.atob !== 'function' || typeof window.TextDecoder !== 'function') return html;
+      var tag = html.match(/<script[^>]*data-page-scramble=["']?1["']?[^>]*>([\s\S]*?)<\/script\s*>/i);
+      if (!tag) return html;
+      var code = tag[1];
+      var keyMatch = code.match(/var\s+k\s*=\s*d\(\s*["']([^"']+)["']\s*\)/);
+      var dataMatch = code.match(/,\s*c\s*=\s*d\(\s*["']([^"']+)["']\s*\)/);
+      if (!keyMatch || !dataMatch) return html;
+      var keyBin = window.atob(keyMatch[1]);
+      var cipher = window.atob(dataMatch[1]);
+      var out = new Uint8Array(cipher.length);
+      for (var i = 0; i < cipher.length; i++) {
+        out[i] = cipher.charCodeAt(i) ^ keyBin.charCodeAt(i % keyBin.length);
+      }
+      var payload = JSON.parse(new TextDecoder().decode(out));
+      if (!payload || typeof payload.h !== 'string') return html;
+      return '<!DOCTYPE html><html><head>' + (payload.m || '') + '</head><body>' + payload.h + '</body></html>';
+    } catch (e) {
+      return html;
+    }
+  }
+
+  function splitChars(value) {
+    return Array.from ? Array.from(value) : String(value).split('');
+  }
+
+  /* Body text in the deployed pages is wrapped in .sc-f spans that use a
+     glyph-remapped font. The plain words are already in each block's
+     aria-label, and each fake letter lines up one-to-one with a real letter
+     (with the same spacing), so put the real words back into the text spans.
+     The gate then shows normal text on every page, with no extra font needed. */
+  function restorePlainText(doc) {
+    var spans = doc.querySelectorAll('.sc-f');
+    if (!spans.length) return;
+    var states = [];
+
+    function stateFor(block) {
+      for (var s = 0; s < states.length; s++) {
+        if (states[s].block === block) return states[s];
+      }
+      var state = {
+        block: block,
+        chars: splitChars(normaliseText(block.getAttribute('aria-label'))),
+        at: 0
+      };
+      states.push(state);
+      return state;
+    }
+
+    for (var i = 0; i < spans.length; i++) {
+      var span = spans[i];
+      var block = span.parentNode;
+      while (block && block.nodeType === 1 && !block.getAttribute('aria-label')) {
+        block = block.parentNode;
+      }
+      if (!block || block.nodeType !== 1) continue;
+      var state = stateFor(block);
+      if (!state.chars.length) continue;
+
+      var fake = splitChars(span.textContent || '');
+      var real = '';
+      var space = false;
+      for (var j = 0; j < fake.length; j++) {
+        if (/\s/.test(fake[j])) {
+          space = true;
+          continue;
+        }
+        if (space) {
+          space = false;
+          if (state.chars[state.at] === ' ') {
+            real += ' ';
+            state.at++;
+          }
+        }
+        var next = state.chars[state.at];
+        if (next === undefined) break;
+        real += next;
+        state.at++;
+      }
+      if (span.parentNode) span.parentNode.replaceChild(doc.createTextNode(real), span);
+    }
+
+    /* Drop the hidden plain-text twins; the visible text is plain now. */
+    var twins = doc.querySelectorAll('.sc-sr, noscript');
+    for (var k = twins.length - 1; k >= 0; k--) {
+      if (twins[k].parentNode) twins[k].parentNode.removeChild(twins[k]);
+    }
+  }
+
+  function prepareTermsDoc(html) {
+    var doc = new DOMParser().parseFromString(unpackPage(html), 'text/html');
+    restorePlainText(doc);
+    return doc;
+  }
+
   /* Signature of the terms text only: page chrome, styles and scripts can
      change without forcing everyone to read the terms again. */
-  function termsSignature(html) {
+  function termsSignatureFromDoc(doc) {
     try {
-      var doc = new DOMParser().parseFromString(html, 'text/html');
       var source = doc.getElementById('sections-container');
       if (!source) return '';
       var cards = source.querySelectorAll('.section-card');
@@ -144,6 +247,14 @@
         hash = (hash + ((hash << 1) + (hash << 4) + (hash << 7) + (hash << 8) + (hash << 24))) >>> 0;
       }
       return 'v1-' + hash.toString(16) + '-' + text.length;
+    } catch (e) {
+      return '';
+    }
+  }
+
+  function termsSignature(html) {
+    try {
+      return termsSignatureFromDoc(prepareTermsDoc(html));
     } catch (e) {
       return '';
     }
@@ -490,11 +601,10 @@
 
   /* --------------------------------------------------------------- terms text */
 
-  function renderTerms(html) {
+  function renderTerms(doc) {
     var body = overlay && overlay.querySelector('.nx-tos-body');
     if (!body) return false;
 
-    var doc = new DOMParser().parseFromString(html, 'text/html');
     var source = doc.getElementById('sections-container');
     if (!source || !source.querySelector('.section-card')) return false;
 
@@ -562,8 +672,13 @@
       finished = true;
       var rendered = false;
       if (ok && html) {
-        loadedSig = termsSignature(html);
-        rendered = renderTerms(html);
+        try {
+          var doc = prepareTermsDoc(html);
+          loadedSig = termsSignatureFromDoc(doc);
+          rendered = renderTerms(doc);
+        } catch (e) {
+          rendered = false;
+        }
       }
       if (!rendered) {
         loadedSig = '';

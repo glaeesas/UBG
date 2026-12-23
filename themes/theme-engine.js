@@ -389,7 +389,7 @@ body.theme-techno { animation: none !important; }
   window.__nxLockPfpLoaded = true;
 
   var API = 'https://apithingy.jlsniperelite4.workers.dev';
-  var DEFAULT_PFP = 'https://glaeesas.github.io/UBG/imgs/default-avatar.png';
+  var DEFAULT_PFP = '/UBG/imgs/default-avatar.png';
   var LEGACY_PFP = /\/imgs\/Screenshot(?:%20|\s|\+)2026-09-26(?:%20|\s|\+)15\.55\.05\.png$/i;
 
   function currentUser() {
