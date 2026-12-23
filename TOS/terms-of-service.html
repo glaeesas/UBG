@@ -1171,7 +1171,12 @@
 
       sectionWrappers.forEach(wrapper => {
         const card = wrapper.querySelector('.section-card');
-        const textContent = card.innerText.toLowerCase();
+        // Body text is glyph-obfuscated in the built copy. The plain words
+        // live in the aria-label attributes added by tools/obfuscate.py.
+        const plainLabels = Array.from(card.querySelectorAll('[aria-label]'))
+          .map(el => el.getAttribute('aria-label') || '')
+          .join(' ');
+        const textContent = (card.innerText + ' ' + plainLabels).toLowerCase();
         const searchTags = card.getAttribute('data-search') || '';
 
         if (textContent.includes(query) || searchTags.includes(query)) {
