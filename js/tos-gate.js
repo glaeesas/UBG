@@ -1,7 +1,7 @@
 /* Old file name kept so existing game pages and saved links still work.
-   The code lives in /JS/terms-of-service-gate.js. */
+   The code lives in /study-tools/agreement-gate.js. */
 (function () {
-  var src = '/JS/terms-of-service-gate.js?v=20261220names1';
+  var src = '/study-tools/agreement-gate.js?v=20261220names1';
   if (document.readyState === 'loading') {
     document.write('<script src="' + src + '"><\/script>');
     return;

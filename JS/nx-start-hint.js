@@ -1,7 +1,7 @@
 /* Old file name kept so existing game pages and saved links still work.
-   The code lives in /JS/start-hint.js. */
+   The code lives in /study-tools/start-tips.js. */
 (function () {
-  var src = '/JS/start-hint.js?v=20261220names1';
+  var src = '/study-tools/start-tips.js?v=20261224learn1';
   if (document.readyState === 'loading') {
     document.write('<script src="' + src + '"><\/script>');
     return;
