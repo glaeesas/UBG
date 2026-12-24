@@ -1,0 +1,27 @@
+name: Fix progress script folder address
+on:
+  push:
+    branches: ["main"]
+    paths:
+      - '.github/workflows/nx-fix2.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  fix:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Patch helper files
+        run: |
+          set -e
+          python3 .nx_tmp/_fix2.py
+      - name: Commit and push
+        run: |
+          set -e
+          rm -rf .nx_tmp .github/workflows/nx-fix2.yml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Fix progress script folder address"
+          git push
