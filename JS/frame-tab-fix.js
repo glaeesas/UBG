@@ -57,9 +57,9 @@
     if (game.isEmbedCode && game.jsbin) return String(game.jsbin);
     var raw = String(game.url || '');
     if (/^https?:\/\//i.test(raw)) return raw;
-    var siteOrigin = (location.origin || 'https://glaeesas.github.io').replace(/\/$/, '');
-    if (raw.indexOf('/UBG/') === 0) return siteOrigin + raw;
-    var root = siteOrigin + '/UBG/';
+    var siteOrigin = (location.origin || 'https://glaxyias.github.io').replace(/\/$/, '');
+    if (raw.indexOf('/') === 0) return siteOrigin + raw;
+    var root = siteOrigin + '/';
     return root + raw.replace(/^\.\.\//, '').replace(/^\//, '');
   }
 
@@ -81,7 +81,7 @@
       } catch (e) {}
 
       if (isUnityGame(gameId, game) || (game && game.noIframe)) {
-        var src = resolveSrc(game) || (location.origin + '/UBG/g/' + gameId + '/index.html');
+        var src = resolveSrc(game) || (location.origin + '/g/' + gameId + '/index.html');
         console.log('[unity-fix] Opening Unity game directly:', src);
         var w = window.open(src, '_blank');
         if (!w) window.location.href = src;

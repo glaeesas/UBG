@@ -58,11 +58,10 @@ var GAMES_FROM_BUCKET = true;
 var GAMES_CDN_BASE = 'https://glaxyias.github.io/nullx-games';
 var CHAT_CDN_BASE = 'https://glaxyias.github.io/nullx-chat';
 
-/* The site lives under /UBG/ on GitHub Pages. This worker's scope is that
- * folder, so requests carry the /UBG prefix while the R2 bucket keeps the
- * original paths (Games/<folder>/...). The prefix is removed before a
- * bucket key is built and put back by the folder redirect below. */
-var SITE_BASE = '/UBG';
+/* The site lives at the root of glaxyias.github.io. SITE_BASE stays as the
+ * prefix hook: it is empty now, so site paths are the real paths, while the
+ * R2 bucket keeps its original keys (Games/<folder>/...). */
+var SITE_BASE = '';
 
 function sitePath(pathname) {
   if (pathname === SITE_BASE) return '/';
@@ -146,7 +145,7 @@ function guardGameAccount(request) {
     var url = new URL(request.url);
     var next = url.pathname + url.search;
     var target = new URL(
-      '/UBG/?nxauth=required&next=' + encodeURIComponent(next),
+      '/?nxauth=required&next=' + encodeURIComponent(next),
       self.location.origin
     ).href;
     return Response.redirect(target, 302);
@@ -308,8 +307,8 @@ function localFirst(request) {
   });
 }
 
-/* Pull a file from a GitHub Pages repo (a CDN address) for a /UBG/ path.
- * The browser keeps its /UBG/ address, so site sign-in, saves and scripts work. */
+/* Pull a file from a GitHub Pages repo (a CDN address) for a site path.
+ * The browser keeps its site address, so site sign-in, saves and scripts work. */
 function siteCdnFetch(request, base) {
   var u = new URL(request.url);
   var site = sitePath(u.pathname);

@@ -12,14 +12,14 @@
 (function () {
   try {
     var rawPath = location.pathname || '';
-    var path = rawPath === '/UBG' ? '/' : (rawPath.indexOf('/UBG/') === 0 ? rawPath.slice(4) : rawPath);
+    var path = rawPath;
     var isSync = path.indexOf('/g/_sync/') === 0 || path.indexOf('/g/GameSaveData') === 0 || path.indexOf('/Games/GameSaveData') === 0;
     var isGame = ((path.indexOf('/g/') === 0 || path.indexOf('/Games/') === 0) && !isSync) ||
       /^\/(?:eagler-forge|eaglercraft[a-z0-9-]*|veck\.io|Bitcoin-clicker)(?:\/|$)/i.test(rawPath);
     if (!isGame) return;
     if (document.querySelector('script[src*="leave-confirmation.js"]')) return;
     var script = document.createElement('script');
-    script.src = (location.origin || '') + '/UBG/JS/leave-confirmation.js?v=20261208all2';
+    script.src = (location.origin || '') + '/JS/leave-confirmation.js?v=20261208all2';
     script.async = false;
     var here = document.currentScript;
     if (here && here.parentNode) here.parentNode.insertBefore(script, here.nextSibling);
@@ -36,7 +36,7 @@
 (function () {
   try {
     var rawPath = location.pathname || '';
-    var path = rawPath === '/UBG' ? '/' : (rawPath.indexOf('/UBG/') === 0 ? rawPath.slice(4) : rawPath);
+    var path = rawPath;
     var isSync = path.indexOf('/g/_sync/') === 0 || path.indexOf('/g/GameSaveData') === 0 || path.indexOf('/Games/GameSaveData') === 0;
     var isNewPath = path.indexOf('/g/') === 0 && !isSync;
     var isOldPath = path.indexOf('/Games/') === 0 && !isSync;
@@ -48,7 +48,7 @@
       var next = rawPath + (location.search || '');
       /* A game page can carry a <base href> pointing at a CDN, so the
          gate address must be absolute or the player lands on that CDN. */
-      location.replace((location.origin || '') + '/UBG/?nxauth=required&next=' + encodeURIComponent(next));
+      location.replace((location.origin || '') + '/?nxauth=required&next=' + encodeURIComponent(next));
     }
     caches.open('nx-auth-gate-v1').then(function (cache) {
       return cache.match(key);
@@ -76,9 +76,9 @@
   // Load the old-Flash repair on game pages so the very first visit works too
   // (the service worker is not in control yet on that first visit).
   try {
-    if (/^\/(?:UBG\/)?(?:g|Games)\//i.test(location.pathname) && !document.querySelector('script[src*="flash-fix"]')) {
+    if (/^\/(?:g|Games)\//i.test(location.pathname) && !document.querySelector('script[src*="flash-fix"]')) {
       var flashFix = document.createElement('script');
-      flashFix.src = '/UBG/JS/flash-fix.js?v=20261204flash5';
+      flashFix.src = '/JS/flash-fix.js?v=20261204flash5';
       flashFix.defer = true;
       document.head.appendChild(flashFix);
     }
@@ -290,7 +290,7 @@
 (function () {
   try {
     if ("serviceWorker" in navigator) {
-      navigator.serviceWorker.register("/UBG/ad-blocker-service-worker.js?v=20261208all2", { scope: "/UBG/", updateViaCache: "none" }).catch(function () {});
+      navigator.serviceWorker.register("/ad-blocker-service-worker.js?v=20261224root1", { scope: "/", updateViaCache: "none" }).catch(function () {});
     }
   } catch (e) {}
 })();
@@ -300,13 +300,13 @@
    Pages with their own light or one-off designs are left alone. */
 (function () {
   try {
-    var PAGES = ['/UBG/profile/', '/UBG/TOS/', '/UBG/Login/'];
+    var PAGES = ['/profile/', '/TOS/', '/Login/'];
     var path = location.pathname;
     var wanted = PAGES.some(function (p) { return path.indexOf(p) === 0; });
     if (!wanted) return;
     if (document.querySelector('script[data-nx-page-theme]')) return;
     var script = document.createElement('script');
-    script.src = '/UBG/themes/shared-page-theme.js?v=20261129pages2';
+    script.src = '/themes/shared-page-theme.js?v=20261129pages2';
     script.setAttribute('data-nx-page-theme', '1');
     (document.head || document.documentElement).appendChild(script);
   } catch (e) {}
@@ -318,12 +318,12 @@
   try {
     if (document.readyState !== 'loading') return;
     var rawPath = location.pathname;
-    var path = rawPath.indexOf('/UBG/') === 0 ? rawPath.slice(4) : rawPath;
+    var path = rawPath;
     if (path.indexOf('/chat/') === 0) {
-      document.write('<script src="/UBG/chat/chat-speedups.js?v=20261129alerts1" data-nx-chat-perf="1"><\/script>');
-      document.write('<script src="/UBG/chat/chat-sign-in-pass.js?v=20261215pm2" data-nx-chat-auth="1"><\/script>');
+      document.write('<script src="/chat/chat-speedups.js?v=20261224root1" data-nx-chat-perf="1"><\/script>');
+      document.write('<script src="/chat/chat-sign-in-pass.js?v=20261224root1" data-nx-chat-auth="1"><\/script>');
     } else if (path.indexOf('/Login/') === 0) {
-      document.write('<script src="/UBG/chat/chat-sign-in-pass.js?v=20261215pm2" data-nx-chat-auth="1"><\/script>');
+      document.write('<script src="/chat/chat-sign-in-pass.js?v=20261224root1" data-nx-chat-auth="1"><\/script>');
     }
   } catch (e) {}
 })();
@@ -387,7 +387,7 @@
     window.__nxCallLoader = true;
     if (location.pathname.endsWith('/chat/voice-call.html')) return;
     var script = document.createElement('script');
-    script.src = '/UBG/JS/site-voice-calls.js?v=20261217vc14';
+    script.src = '/JS/site-voice-calls.js?v=20261224root1';
     script.async = true;
     script.setAttribute('data-nx-call', '1');
     (document.head || document.documentElement).appendChild(script);

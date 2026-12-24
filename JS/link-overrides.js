@@ -4,8 +4,8 @@
 (function () {
   'use strict';
   var OVERRIDES = {
-    'ace-combat-3': '/UBG/g/3ce040aaa54f/index.html',
-    'acecombat3': '/UBG/g/8aab134df459/index.html'
+    'ace-combat-3': '/g/3ce040aaa54f/index.html',
+    'acecombat3': '/g/8aab134df459/index.html'
   };
 
   function apply() {

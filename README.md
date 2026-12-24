@@ -1,6 +1,6 @@
 # Null_X
 
-Site: https://glaeesas.github.io/UBG/
+Site: https://glaxyias.github.io/
 
 ## Cool isn't it? 
 

@@ -14,7 +14,7 @@
 
   /* These games must run as a real top-level page, not in the popup shell. */
   var DIRECT_GAMES = {
-    undead_corridor: '/UBG/g/7ea150844345/index.html?direct=2'
+    undead_corridor: '/g/7ea150844345/index.html?direct=2'
   };
 
   /* Loading-screen controller (v2).
@@ -523,7 +523,7 @@
     try {
       popup.__nxCloseGuardTab = true;
       var guardScript = popupDoc.createElement('script');
-      guardScript.src = '/UBG/JS/leave-confirmation.js?v=20261208all2';
+      guardScript.src = '/JS/leave-confirmation.js?v=20261208all2';
       guardScript.async = false;
       guardScript.onload = function () {
         try { popup.nxCloseGuard.attachPopup(popup); } catch (e) {}
@@ -612,9 +612,9 @@
     if (!game || !game.url) return null;
     var raw = String(game.url);
     if (/^https?:\/\//i.test(raw)) return raw;
-    var siteOrigin = (location.origin || 'https://glaeesas.github.io').replace(/\/$/, '');
-    if (raw.indexOf('/UBG/') === 0) return siteOrigin + raw;
-    var root = siteOrigin + '/UBG/';
+    var siteOrigin = (location.origin || 'https://glaxyias.github.io').replace(/\/$/, '');
+    if (raw.indexOf('/') === 0) return siteOrigin + raw;
+    var root = siteOrigin + '/';
     return root + raw.replace(/^\.\.\//, '').replace(/^\//, '');
   }
 

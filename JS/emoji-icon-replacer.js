@@ -8,7 +8,7 @@
   window.__nxEmojiIcons = true;
 
   var SELF = document.currentScript;
-  var ROOT = window.location.origin + '/UBG/';
+  var ROOT = window.location.origin + '/';
   try {
     if (SELF && SELF.src) ROOT = SELF.src.replace(/JS\/emoji-icon-replacer\.js.*$/, '');
   } catch (e) {}

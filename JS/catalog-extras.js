@@ -3,8 +3,8 @@
   "use strict";
 
   var directGames = {
-    "ragdoll-playground": "/UBG/g/0f89dc640d13/index.html",
-    "orbit-kick": "/UBG/g/6ac31c2796cd/index.html"
+    "ragdoll-playground": "/g/0f89dc640d13/index.html",
+    "orbit-kick": "/g/6ac31c2796cd/index.html"
   };
 
   /* A live call owns this tab, so these two cards must open a new one. */
@@ -30,7 +30,7 @@
     {
       id: "ragdoll-playground",
       title: "Ragdoll Playground",
-      url: "/UBG/g/0f89dc640d13/index.html",
+      url: "/g/0f89dc640d13/index.html",
       desc: "A physics sandbox where you fling, drop, drag and torture a helpless ragdoll across a playground full of traps, props and weapons.",
       image: "https://azgames.io/upload/cache/upload/imgs/ragdollplayground-m180x180.png",
       tags: ["Sandbox", "Casual", "Action"]
@@ -38,7 +38,7 @@
     {
       id: "orbit-kick",
       title: "Orbit Kick",
-      url: "/UBG/g/6ac31c2796cd/index.html",
+      url: "/g/6ac31c2796cd/index.html",
       desc: "Curve, bounce and blast a football past the keeper, then spend your cash on power and bounce upgrades between shots.",
       image: "https://azgames.io/upload/cache/upload/imgs/orbitkick3-m180x180.png",
       tags: ["Sports", "Casual"]
@@ -46,15 +46,15 @@
     {
       id: "1v1-lol",
       title: "1v1.LOL",
-      url: "/UBG/g/3cb5b82cc1c0/index.html",
+      url: "/g/3cb5b82cc1c0/index.html",
       desc: "Build, box fight and drop into battle royale in a fast browser shooter with 1v1 Clash, Zone Wars and creative mode.",
-      image: "/UBG/g/3cb5b82cc1c0/cover.webp",
+      image: "/g/3cb5b82cc1c0/cover.webp",
       tags: ["Shooter", "Multiplayer", "Action"]
     },
     {
       id: "shell-survivor",
       title: "Shell Survivor",
-      url: "/UBG/g/79b5639a562f/index.html",
+      url: "/g/79b5639a562f/index.html",
       desc: "Pick an egg hero, dodge ghostly axes and blast through waves of enemies in a fast, unlock-heavy survival shooter.",
       image: "https://azgames.io/upload/cache/upload/imgs/sheelsurvivor-m180x180.png",
       tags: ["Shooter", "Survival", "Action"]
@@ -62,33 +62,33 @@
     {
       id: "car-destruction-king",
       title: "Car Destruction King: Mayhem",
-      url: "/UBG/g/de7b9ef3c39d/index.html",
+      url: "/g/de7b9ef3c39d/index.html",
       desc: "Drive through hammer traps, presses and catapults, slow time for cinematic crashes and chase records across three maps.",
-      image: "/UBG/g/de7b9ef3c39d/cover.svg",
+      image: "/g/de7b9ef3c39d/cover.svg",
       tags: ["Driving", "Sandbox", "Action"]
     },
     {
       id: "zombie-derby-2",
       title: "Zombie Derby Part II",
-      url: "/UBG/g/5244049d4b29/index.html",
+      url: "/g/5244049d4b29/index.html",
       desc: "Mount a minigun on a rusted monster truck and grind through zombie hordes across dusty arenas.",
-      image: "/UBG/g/5244049d4b29/cover.svg",
+      image: "/g/5244049d4b29/cover.svg",
       tags: ["Driving", "Action", "Survival"]
     },
     {
       id: "ragdoll-archers",
       title: "Ragdoll Archers",
-      url: "/UBG/g/90b3e402b27d/index.html",
+      url: "/g/90b3e402b27d/index.html",
       desc: "Physics archery with floppy stickmen: solo waves, local PvP and co-op, plus upgrade builds.",
-      image: "/UBG/g/90b3e402b27d/cover.svg",
+      image: "/g/90b3e402b27d/cover.svg",
       tags: ["Archery", "Physics", "2 Player"]
     },
     {
       id: "mr-mine",
       title: "Mr.Mine",
-      url: "/UBG/g/29a37d6c5051/index.html",
+      url: "/g/29a37d6c5051/index.html",
       desc: "Dig deeper, hire managers, unlock drills and rebuild your mining empire in the long-running idle mining game.",
-      image: "/UBG/g/29a37d6c5051/cover.svg",
+      image: "/g/29a37d6c5051/cover.svg",
       tags: ["Idle", "Mining", "Simulation"]
     },
     {
@@ -136,7 +136,7 @@
     event.stopImmediatePropagation();
     if (!window.NXAuth || !window.NXAuth.isSignedIn()) {
       if (window.NXAuth) window.NXAuth.open('Sign in to continue.');
-      else window.location.assign((location.origin || '') + '/UBG/?nxauth=required&next=' + encodeURIComponent(url));
+      else window.location.assign((location.origin || '') + '/?nxauth=required&next=' + encodeURIComponent(url));
       return;
     }
     window.location.assign(url);
@@ -514,12 +514,12 @@
     }
   }
   var COVERS = [
-    "/UBG/g/_covers/actual/de6dfd9b7b47.jpg",
-    "/UBG/g/_covers/actual/81d78b78dc11.jpg",
-    "/UBG/g/_covers/actual/65a93523fa66.jpg"
+    "/g/_covers/actual/de6dfd9b7b47.jpg",
+    "/g/_covers/actual/81d78b78dc11.jpg",
+    "/g/_covers/actual/65a93523fa66.jpg"
   ];
-  var CLIENT_COVER = "/UBG/g/_covers/actual/35d9557a0bce.jpg";
-  var WASM_COVER = "/UBG/g/_covers/actual/1e90d7cdbf23.jpg";
+  var CLIENT_COVER = "/g/_covers/actual/35d9557a0bce.jpg";
+  var WASM_COVER = "/g/_covers/actual/1e90d7cdbf23.jpg";
 
   var used = Object.create(null);
   for (var i = 0; i < _0xData.length; i++) {

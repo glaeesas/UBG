@@ -123,7 +123,7 @@
       if (next.indexOf('/Games/') === 0) next = '/g/' + next.slice('/Games/'.length);
       if (next.indexOf('/g/') !== 0) return '';
       if (next.indexOf('..') !== -1) return '';
-      return '/UBG' + next;
+      return next;
     } catch (e) {
       return '';
     }
@@ -143,7 +143,7 @@
           return next;
         }
       } catch (e) { /* ignore */ }
-      return '/UBG/index.html';
+      return '/index.html';
     }
     return '';
   }

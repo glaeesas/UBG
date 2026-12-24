@@ -37,7 +37,7 @@
       var here = document.currentScript;
       if (here && here.getAttribute && here.getAttribute('data-nx-close-guard') === 'root') return true;
       var fullPath = String(path || window.location.pathname || '');
-      path = fullPath.indexOf('/UBG/') === 0 ? fullPath.slice(4) : fullPath;
+      path = fullPath;
       if (path.indexOf('/g/') === 0) {
         return path.indexOf('/g/_sync/') !== 0;
       }

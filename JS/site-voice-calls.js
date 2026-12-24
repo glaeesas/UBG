@@ -24,9 +24,9 @@
   var VERSION = '20261217vc14';
   if (window.NXCall && window.NXCall.version === VERSION) return;
 
-  var VOICE_PAGE = '/UBG/chat/voice-call.html';
-  var VOICE_SCRIPT = '/UBG/chat/voice-call-app.js';
-  var VOICE_STYLE = '/UBG/chat/voice-call-embed.css';
+  var VOICE_PAGE = '/chat/voice-call.html';
+  var VOICE_SCRIPT = '/chat/voice-call-app.js';
+  var VOICE_STYLE = '/chat/voice-call-embed.css';
   var PUBLIC_ROOM = 'nxvoice-public';
   var SERVER = 'https://nx-voice-room.jlsniperelite4.workers.dev';
   var LIVE_KEY = 'nxCallLive';

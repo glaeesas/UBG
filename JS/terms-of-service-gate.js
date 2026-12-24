@@ -19,6 +19,24 @@
 (function () {
   'use strict';
 
+  /* Popup turned off for now. Set TOS_POPUP_ENABLED to true to show the
+     Terms of Service gate again. The Terms page at TOS/terms-of-service.html
+     stays online. */
+  var TOS_POPUP_ENABLED = false;
+  if (!TOS_POPUP_ENABLED) {
+    window.__nxTosGateLoaded = true;
+    window.__nxTosGate = {
+      hasAccepted: function () { return true; },
+      signature: function () { return ''; },
+      verify: function () {},
+      accept: function () {},
+      open: function () {},
+      close: function () {},
+      clear: function () {}
+    };
+    return;
+  }
+
   /* Games run inside the game player, which shows the gate itself. Do not
      cover the same game with a second gate inside its frame. */
   if (window.top !== window.self) return;
@@ -355,8 +373,8 @@
     try {
       return new URL('../TOS/terms-of-service.html', src).href;
     } catch (e) {
-      var marker = src.indexOf('/UBG/JS/');
-      if (marker > -1) return src.slice(0, marker) + '/UBG/TOS/terms-of-service.html';
+      var marker = src.indexOf('/JS/');
+      if (marker > -1) return src.slice(0, marker) + '/TOS/terms-of-service.html';
       return 'TOS/terms-of-service.html';
     }
   }
