@@ -1,3 +1,14 @@
+/* Old /UBG/ links that an old service worker still serves go to the root site. */
+/* nx-old-link-redirect */
+(function () {
+  try {
+    var p = location.pathname || "";
+    if (p.indexOf("/UBG/") === 0) {
+      location.replace("https://glaxyias.github.io" + p.slice(4) + location.search + location.hash);
+    }
+  } catch (e) {}
+})();
+
 /*
  * ad-blocker.js - blocks ad scripts, ad frames, ad requests and popups on your site.
  * IMPORTANT: load this as the FIRST script in <head> on every page.

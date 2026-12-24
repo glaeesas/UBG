@@ -408,8 +408,8 @@ function gameResponse(request) {
  * <base href> pointing at a CDN, which would send a root-path script to the
  * CDN and leave the game without the warning.
  */
-var CLOSE_GUARD_TAG = '<script src="' + self.location.origin + SITE_BASE + '/JS/leave-confirmation.js?v=20261208all2"></script>';
-var TOS_GATE_TAG = '<script src="' + self.location.origin + SITE_BASE + '/JS/terms-of-service-gate.js?v=20261202gate1" defer></script>';
+var CLOSE_GUARD_TAG = '<script src="' + self.location.origin + SITE_BASE + '/JS/leave-confirmation.js?v=20261224root1"></script>';
+var TOS_GATE_TAG = '<script src="' + self.location.origin + SITE_BASE + '/JS/terms-of-service-gate.js?v=20261224root1" defer></script>';
 
 function injectCloseGuard(html) {
   var add = '';
