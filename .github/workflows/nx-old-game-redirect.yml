@@ -39,7 +39,7 @@ jobs:
                   continue
               p.write_text(SNIP + t, encoding='utf-8')
               print('updated:', f)
-          p = pathlib.Path('JS/ad-blocker-service-worker.js')
+          p = pathlib.Path('ad-blocker-service-worker.js')
           t = p.read_text(encoding='utf-8')
           pairs = [
               ("'/JS/leave-confirmation.js?v=20261208all2'", "'/JS/leave-confirmation.js?v=20261224root1'"),
@@ -51,13 +51,13 @@ jobs:
                   sys.exit(1)
               t = t.replace(old, new)
           p.write_text(t, encoding='utf-8')
-          print('updated: JS/ad-blocker-service-worker.js')
+          print('updated: ad-blocker-service-worker.js')
           PYEOF
 
       - name: Check the JavaScript files
         run: |
           set -euo pipefail
-          for f in JS/ad-blocker.js JS/leave-confirmation.js JS/ad-blocker-service-worker.js; do node --check "$f"; done
+          for f in JS/ad-blocker.js JS/leave-confirmation.js ad-blocker-service-worker.js; do node --check "$f"; done
           echo "js checked"
 
       - name: Commit and push
