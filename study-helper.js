@@ -180,6 +180,7 @@ function bucketSourcePath(pathname) {
     var folder = cut === -1 ? rest : rest.slice(0, cut);
     var tail = cut === -1 ? '' : rest.slice(cut);
     if (folder === '_media') return '/Games/_dl' + tail;
+    if (folder === 'book-covers') return '/Games/_covers' + tail.replace(/^\/photos(?=\/|$)/, '/actual');
     if (Object.prototype.hasOwnProperty.call(LESSON_DIRS, folder)) {
       return '/Games/' + LESSON_DIRS[folder] + tail;
     }
@@ -667,7 +668,7 @@ function legacyGameRedirect(request) {
   }
   if (slug.charAt(0) === '_') {
     if (slug === '_covers') {
-      return Promise.resolve(Response.redirect(old.origin + SITE_BASE + '/lessons/book-covers' + tail + old.search, 301));
+      return Promise.resolve(Response.redirect(old.origin + SITE_BASE + '/lessons/book-covers' + tail.replace(/^\/actual(?=\/|$)/, '/photos') + old.search, 301));
     }
     return Promise.resolve(Response.redirect(home, 301));
   }

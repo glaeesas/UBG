@@ -10,7 +10,7 @@
   var SELF = document.currentScript;
   var ROOT = window.location.origin + '/';
   try {
-    if (SELF && SELF.src) ROOT = SELF.src.replace(/JS\/emoji-icon-replacer\.js.*$/, '');
+    if (SELF && SELF.src) ROOT = SELF.src.replace(/study-tools\/emoji-replacer\.js.*$/, '');
   } catch (e) {}
   if (ROOT.charAt(ROOT.length - 1) !== '/') ROOT += '/';
 

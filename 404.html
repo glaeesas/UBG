@@ -42,7 +42,7 @@
     var tail = cut === -1 ? '' : r.slice(cut);
     if (slug === 'viewer.html') { go(base + '/lessons/study-viewer.html'); return; }
     if (slug.charAt(0) === '_') {
-      if (slug === '_covers') go(base + '/lessons/book-covers' + tail);
+      if (slug === '_covers') go(base + '/lessons/book-covers' + tail.replace(/^\/actual(?=\/|$)/, '/photos'));
       else go(base + '/');
       return;
     }
