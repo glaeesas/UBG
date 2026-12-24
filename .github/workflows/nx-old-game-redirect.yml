@@ -42,12 +42,13 @@ jobs:
           p = pathlib.Path('ad-blocker-service-worker.js')
           t = p.read_text(encoding='utf-8')
           pairs = [
-              ("'/JS/leave-confirmation.js?v=20261208all2'", "'/JS/leave-confirmation.js?v=20261224root1'"),
-              ("'/JS/terms-of-service-gate.js?v=20261202gate1'", "'/JS/terms-of-service-gate.js?v=20261224root1'"),
+              ('/JS/leave-confirmation.js?v=20261208all2', '/JS/leave-confirmation.js?v=20261224root1'),
+              ('/JS/terms-of-service-gate.js?v=20261202gate1', '/JS/terms-of-service-gate.js?v=20261224root1'),
           ]
           for old, new in pairs:
-              if old not in t:
-                  print('missing pair:', old)
+              n = t.count(old)
+              if n != 1:
+                  print('expected 1 match, got', n, 'for', old)
                   sys.exit(1)
               t = t.replace(old, new)
           p.write_text(t, encoding='utf-8')
