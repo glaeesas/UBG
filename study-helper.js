@@ -425,13 +425,35 @@ function gameResponse(request) {
  * <base href> pointing at a CDN, which would send a root-path script to the
  * CDN and leave the game without the warning.
  */
-var CLOSE_GUARD_TAG = '<script src="' + self.location.origin + SITE_BASE + '/study-tools/exit-check.js?v=20261224learn1"></script>';
-var TOS_GATE_TAG = '<script src="' + self.location.origin + SITE_BASE + '/study-tools/agreement-gate.js?v=20261224learn1" defer></script>';
+var CLOSE_GUARD_TAG = '<script src="' + self.location.origin + SITE_BASE + '/study-tools/exit-check.js?v=20261224keep1"></script>';
+var TOS_GATE_TAG = '<script src="' + self.location.origin + SITE_BASE + '/study-tools/agreement-gate.js?v=20261224keep1" defer></script>';
+
+var PROGRESS_KEEPER_TAG = '<script src="' + self.location.origin + SITE_BASE + '/study-tools/progress-keeper.js?v=20261224keep1"></script>';
 
 function injectCloseGuard(html) {
   var add = '';
   if (html.indexOf('exit-check.js') === -1 && html.indexOf('nx-close-guard.js') === -1) add += CLOSE_GUARD_TAG;
   if (html.indexOf('agreement-gate.js') === -1) add += TOS_GATE_TAG;
+  var keep = html.indexOf('progress-keeper.js') === -1 ? PROGRESS_KEEPER_TAG : '';
+  if (!keep && !add) return html;
+  /* The old-save script goes first in <head>, before the game's own scripts. */
+  if (keep) {
+    var headAt = html.search(/<head\b[^>]*>/i);
+    if (headAt !== -1) {
+      var headEnd = html.indexOf('>', headAt);
+      if (headEnd !== -1) {
+        html = html.slice(0, headEnd + 1) + keep + html.slice(headEnd + 1);
+        keep = '';
+      }
+    }
+  }
+  if (keep) {
+    /* No <head> tag: add after the doctype (never before it, or the browser
+     * drops into quirks mode), else at the very start. */
+    var top = html.match(/^\s*<!doctype[^>]*>/i);
+    if (top) html = html.slice(0, top[0].length) + keep + html.slice(top[0].length);
+    else html = keep + html;
+  }
   if (!add) return html;
   var at = html.search(/<\/head\s*>/i);
   if (at !== -1) return html.slice(0, at) + add + html.slice(at);
@@ -440,8 +462,14 @@ function injectCloseGuard(html) {
     var end = html.indexOf('>', at);
     if (end !== -1) return html.slice(0, end + 1) + add + html.slice(end + 1);
   }
-  /* A page with neither tag: add after the doctype, never before it, or the
-   * browser drops into quirks mode and lays the game out differently. */
+  /* A page with neither tag: keep the old-save script first, then add the
+   * guards. If no old-save script is there, add after the doctype, never
+   * before it, or the browser drops into quirks mode and lays the game out
+   * differently. */
+  var pkAt = html.indexOf(PROGRESS_KEEPER_TAG);
+  if (pkAt !== -1) {
+    return html.slice(0, pkAt + PROGRESS_KEEPER_TAG.length) + add + html.slice(pkAt + PROGRESS_KEEPER_TAG.length);
+  }
   var doctype = html.match(/^\s*<!doctype[^>]*>/i);
   if (doctype) return html.slice(0, doctype[0].length) + add + html.slice(doctype[0].length);
   return add + html;

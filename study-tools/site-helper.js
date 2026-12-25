@@ -30,7 +30,7 @@
     if (!isGame) return;
     if (document.querySelector('script[src*="exit-check.js"], script[src*="nx-close-guard.js"]')) return;
     var script = document.createElement('script');
-    script.src = (location.origin || '') + '/study-tools/exit-check.js?v=20261224learn1';
+    script.src = (location.origin || '') + '/study-tools/exit-check.js?v=20261224keep1';
     script.async = false;
     var here = document.currentScript;
     if (here && here.parentNode) here.parentNode.insertBefore(script, here.nextSibling);
@@ -89,7 +89,7 @@
   try {
     if (/^\/(?:lessons|g|Games)\//i.test(location.pathname) && !document.querySelector('script[src*="media-fix"]')) {
       var flashFix = document.createElement('script');
-      flashFix.src = '/study-tools/media-fix.js?v=20261224learn1';
+      flashFix.src = '/study-tools/media-fix.js?v=20261224keep1';
       flashFix.defer = true;
       document.head.appendChild(flashFix);
     }
@@ -301,7 +301,7 @@
 (function () {
   try {
     if ("serviceWorker" in navigator) {
-      navigator.serviceWorker.register("/study-helper.js?v=20261224learn1", { scope: "/", updateViaCache: "none" }).catch(function () {});
+      navigator.serviceWorker.register("/study-helper.js?v=20261224keep1", { scope: "/", updateViaCache: "none" }).catch(function () {});
     }
   } catch (e) {}
 })();
@@ -317,7 +317,7 @@
     if (!wanted) return;
     if (document.querySelector('script[data-nx-page-theme]')) return;
     var script = document.createElement('script');
-    script.src = '/appearance/page-theme.js?v=20261224learn1';
+    script.src = '/appearance/page-theme.js?v=20261224keep1';
     script.setAttribute('data-nx-page-theme', '1');
     (document.head || document.documentElement).appendChild(script);
   } catch (e) {}
@@ -331,10 +331,10 @@
     var rawPath = location.pathname;
     var path = rawPath;
     if (path.indexOf('/study-groups/') === 0) {
-      document.write('<script src="/study-groups/group-speedups.js?v=20261224learn1" data-nx-chat-perf="1"><\/script>');
-      document.write('<script src="/study-groups/student-pass.js?v=20261224learn1" data-nx-chat-auth="1"><\/script>');
+      document.write('<script src="/study-groups/group-speedups.js?v=20261224keep1" data-nx-chat-perf="1"><\/script>');
+      document.write('<script src="/study-groups/student-pass.js?v=20261224keep1" data-nx-chat-auth="1"><\/script>');
     } else if (path.indexOf('/portal/') === 0) {
-      document.write('<script src="/study-groups/student-pass.js?v=20261224learn1" data-nx-chat-auth="1"><\/script>');
+      document.write('<script src="/study-groups/student-pass.js?v=20261224keep1" data-nx-chat-auth="1"><\/script>');
     }
   } catch (e) {}
 })();
@@ -398,7 +398,7 @@
     window.__nxCallLoader = true;
     if (location.pathname.endsWith('/study-groups/group-call.html')) return;
     var script = document.createElement('script');
-    script.src = '/study-tools/group-call-widget.js?v=20261224learn1';
+    script.src = '/study-tools/group-call-widget.js?v=20261224keep1';
     script.async = true;
     script.setAttribute('data-nx-call', '1');
     (document.head || document.documentElement).appendChild(script);
