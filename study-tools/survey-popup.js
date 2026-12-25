@@ -14,6 +14,11 @@
   'use strict';
 
   if (window.top !== window.self) return; /* never inside a game frame */
+
+  /* Popups are off for now. Set POPUPS_ON to true to show this poll prompt again. */
+  var POPUPS_ON = false;
+  if (!POPUPS_ON) return;
+
   if (window.__nxPollPromptLoaded) return;
   window.__nxPollPromptLoaded = true;
 

@@ -30,7 +30,7 @@
     if (!isGame) return;
     if (document.querySelector('script[src*="exit-check.js"], script[src*="nx-close-guard.js"]')) return;
     var script = document.createElement('script');
-    script.src = (location.origin || '') + '/study-tools/exit-check.js?v=20261224keep2';
+    script.src = (location.origin || '') + '/study-tools/exit-check.js?v=20261225popups1';
     script.async = false;
     var here = document.currentScript;
     if (here && here.parentNode) here.parentNode.insertBefore(script, here.nextSibling);
@@ -306,7 +306,7 @@
 (function () {
   try {
     if ("serviceWorker" in navigator) {
-      navigator.serviceWorker.register("/study-helper.js?v=20261225noauth1", { scope: "/", updateViaCache: "none" }).catch(function () {});
+      navigator.serviceWorker.register("/study-helper.js?v=20261225popups1", { scope: "/", updateViaCache: "none" }).catch(function () {});
     }
   } catch (e) {}
 })();

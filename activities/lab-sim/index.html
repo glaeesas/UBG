@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en">
 
-<head><script src="/study-tools/site-helper.js?v=20261225noauth1"></script>
+<head><script src="/study-tools/site-helper.js?v=20261225popups1"></script>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <meta name="description" content="GUST: A service worker -less web browser-in-a-browser" />
@@ -15939,6 +15939,9 @@ _VIEWER_DL_JS +
             let _libcurlInitDone = false;
             let _tutorialWaiting = false;
             function _maybeStartTutorial() {
+                /* Welcome-tour popup is off for now. Set TUTORIAL_POPUP_ON to true to show it again. */
+                const TUTORIAL_POPUP_ON = false;
+                if (!TUTORIAL_POPUP_ON) return;
                 if (_libcurlInitDone && _tutorialWaiting) {
                     _tutorialWaiting = false;
                     setTimeout(() => startTutorial(false), 400);

@@ -21,6 +21,9 @@
 (function () {
   'use strict';
 
+  /* Popup messages (toasts) are off for now. Set POPUPS_ON to true to show them again. */
+  var POPUPS_ON = false;
+
   if (window.__nxUpgradeLoaded) return;
   window.__nxUpgradeLoaded = true;
 
@@ -446,6 +449,7 @@
   }
 
   function toast(iconName, title, message, meta) {
+    if (!POPUPS_ON) return;
     var host = ensureToastHost();
     var el = document.createElement('div');
     el.className = 'nxup-toast';

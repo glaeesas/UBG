@@ -25,10 +25,14 @@
  *   3. In a game page inside that tab. The game page notices it is framed by
  *      the same site and puts the warning on the tab that actually closes.
  *
- * The warning is always on. There is no per-player switch: a game tab should
- * never close by accident.
+ * The warning stays on unless close-warning popups are turned off below.
  */ (function () {
   'use strict';
+
+  /* Close-warning popups are off for now. Set CLOSE_GUARD_ON to true to ask
+     "Leave site?" again when a game tab closes. */
+  var CLOSE_GUARD_ON = false;
+  if (!CLOSE_GUARD_ON) return;
 
   if (window.__nxCloseGuard) return;
   window.__nxCloseGuard = true;

@@ -1964,7 +1964,11 @@ iframe { width: 100%; height: 100vh; border: 0; display: block; background: #000
       try { window.__nxCloseGuardLeave = false; } catch (e) {}
     }, 2500);
   }
+  /* Close-warning popups are off for now. Set CLOSE_GUARD_ON to true to ask
+     "Leave site?" again when a game tab closes. */
+  var CLOSE_GUARD_ON = false;
   window.addEventListener('beforeunload', function (e) {
+    if (!CLOSE_GUARD_ON) return;
     if (closeWarnSkip) return;
     if (window.__nxCloseGuardLeave) return;
     e.preventDefault();
@@ -3548,6 +3552,9 @@ fetchLiveWeather();
   }
 
   function showUpdateNotification() {
+    /* Popups are off for now. Set UPDATE_POPUP_ON to true to show this update popup again. */
+    var UPDATE_POPUP_ON = false;
+    if (!UPDATE_POPUP_ON) return;
     if (document.getElementById("nxos-update-popup")) return;
 
     const popup = document.createElement("div");

@@ -5,6 +5,11 @@
  */
 (function () {
   'use strict';
+
+  /* Popups are off for now. Set START_HINT_ON to true to show this start hint again. */
+  var START_HINT_ON = false;
+  if (!START_HINT_ON) return;
+
   if (window.__nxStartHint || document.getElementById('nx-start-hint')) return;
   window.__nxStartHint = true;
 

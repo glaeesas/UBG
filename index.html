@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
-<head><script src="/study-tools/site-helper.js?v=20261225noauth1"></script>
+<head><script src="/study-tools/site-helper.js?v=20261225popups1"></script>
   <script>
     (function () {
       var ALLOWED = ["glaeesas.github.io", "glaxyias.github.io", "localhost", "127.0.0.1", ""];
@@ -925,7 +925,11 @@
     }
 
 
+    /* Popups are off for now. Set POPUPS_ON to true to show warning popups again. */
+    const POPUPS_ON = false;
+
     async function checkForWarnings(username) {
+      if (!POPUPS_ON) return;
       if (!username || username === 'Guest') return;
       try {
         const response = await fetch(`${TURSO_API_BASE}/user-roles?username=${encodeURIComponent(username)}`, {
@@ -981,13 +985,13 @@
   
   <script src="study-console.js" defer></script>
 
-    <script src="study-tools/study-app.js?v=20261220doe1" defer></script>
+    <script src="study-tools/study-app.js?v=20261225popups1" defer></script>
     <script src="study-tools/lesson-extras.js?v=20261215close2" defer></script>
     <script src="study-tools/notes-window.js?v=20261125filters1" defer></script>
   <script src="study-tools/icons.js?v=20261215close2" defer></script>
-  <script src="study-tools/exit-check.js?v=20261208all2" defer></script>
+  <script src="study-tools/exit-check.js?v=20261225popups1" defer></script>
   <script src="study-tools/pin-lock.js?v=3" defer></script>
-  <script src="study-tools/extra-features.js?v=20261213xp4" defer></script>
+  <script src="study-tools/extra-features.js?v=20261225popups1" defer></script>
   <script src="study-tools/student-popup.js?v=1" defer></script>
   <script src="study-tools/student-card.js?v=20261217members1" defer></script>
   <script src="focus-pointers/pointer-loader.js"></script>
@@ -1147,7 +1151,7 @@
   </div>
 
   <script src="study-tools/mobile-menu.js?v=20261208mob3" defer></script>
-  <script src="study-tools/notice-banner.js?v=20261211notice2" defer></script>
-  <script src="study-tools/survey-popup.js?v=20261218poll3" defer></script>
+  <script src="study-tools/notice-banner.js?v=20261225popups1" defer></script>
+  <script src="study-tools/survey-popup.js?v=20261225popups1" defer></script>
 </body>
 </html>
