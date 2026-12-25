@@ -1,0 +1,158 @@
+name: Turn off the remaining UBG popups for now
+on:
+  push:
+    branches: ["main"]
+    paths:
+      - '.github/workflows/tmp-popups-off2.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: "popups-off2"
+  cancel-in-progress: false
+
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Sync latest main
+        run: |
+          git fetch origin main
+          git checkout -B main origin/main
+
+      - name: Patch popup scripts
+        run: |
+          python3 - <<'PYEOF'
+          """Second pass: turn off the last automatic popups in glaeesas/UBG."""
+          from pathlib import Path
+          import sys
+
+          root = Path(".")
+          changed = []
+          OLD_HELPER = 'site-helper.js?v=20261225popups1'
+          NEW_HELPER = 'site-helper.js?v=20261225popups2'
+
+
+          def edit(rel, pairs):
+              p = root / rel
+              t = p.read_text(encoding="utf-8")
+              for old, new in pairs:
+                  n = t.count(old)
+                  if n != 1:
+                      raise SystemExit(f"{rel}: expected 1 match, found {n}: {old[:80]!r}")
+                  t = t.replace(old, new)
+              p.write_text(t, encoding="utf-8")
+              changed.append(rel)
+
+
+          edit("student-services/student-check.js", [(
+              "  function showUpdatePopup(build) {\n"
+              "    if (document.getElementById('nx-update-popup')) return;",
+              "  function showUpdatePopup(build) {\n"
+              "    /* Update popups are off for now. Set UPDATE_POPUP_ON to true to show the\n"
+              "       \"UPDATE DETECTED\" popup and auto-refresh again. */\n"
+              "    var UPDATE_POPUP_ON = false;\n"
+              "    if (!UPDATE_POPUP_ON) return;\n"
+              "    if (document.getElementById('nx-update-popup')) return;",
+          )])
+
+          edit("index.html", [(
+              '<script src="./student-services/student-check.js"></script>',
+              '<script src="./student-services/student-check.js?v=20261225popups2"></script>',
+          )])
+          edit("portal/sign-in.html", [(
+              '<script src="../student-services/student-check.js"></script>',
+              '<script src="../student-services/student-check.js?v=20261225popups2"></script>',
+          )])
+
+          edit("activities/study-desktop/index.html", [(
+              "  confirmPageClosing: true,\n};",
+              "  /* Close-warning popup is off for now. Set to true to bring it back. */\n"
+              "  confirmPageClosing: false,\n};",
+          ), (
+              "        ...parsed,\n        panicKeyEnabled: parsed.panicKeyEnabled || false,",
+              "        ...parsed,\n"
+              "        /* Close-warning popup is off for now; ignore an old saved \"on\". */\n"
+              "        confirmPageClosing: false,\n"
+              "        panicKeyEnabled: parsed.panicKeyEnabled || false,",
+          )])
+
+          edit("study-tools/tab-launcher.js", [(
+              "guardScript.src = '/study-tools/exit-check.js?v=20261208all2';",
+              "guardScript.src = '/study-tools/exit-check.js?v=20261225popups1';",
+          )])
+
+          edit("study-helper.js", [(
+              "function injectCloseGuard(html) {\n  var add = '';",
+              "function injectCloseGuard(html) {\n"
+              "  /* Some game pages still carry older version tags for these helpers.\n"
+              "     Move them to the current versions so a cached copy cannot keep the\n"
+              "     old popups on. */\n"
+              "  html = html.replace(/(exit-check\\.js)\\?v=[A-Za-z0-9._-]+/g, '$1?v=20261225popups1')\n"
+              "             .replace(/(site-helper\\.js)\\?v=[A-Za-z0-9._-]+/g, '$1?v=20261225popups2');\n"
+              "  var add = '';",
+          )])
+
+          edit("ad-sw.js", [(
+              "/study-helper.js?v=20261225popups1",
+              "/study-helper.js?v=20261225popups2",
+          )])
+
+          edit("study-tools/site-helper.js", [(
+              "/study-helper.js?v=20261225popups1",
+              "/study-helper.js?v=20261225popups2",
+          ), (
+              "/study-groups/group-speedups.js?v=20261224keep2",
+              "/study-groups/group-speedups.js?v=20261225popups2",
+          )])
+
+          # Point every page at the updated site-helper.js.
+          bumped = []
+          for p in root.rglob("*"):
+              if not p.is_file() or p.suffix.lower() not in (".html", ".js", ".json", ".yml", ".py"):
+                  continue
+              if ".git" in p.parts:
+                  continue
+              try:
+                  t = p.read_text(encoding="utf-8")
+              except Exception:
+                  continue
+              if OLD_HELPER in t:
+                  p.write_text(t.replace(OLD_HELPER, NEW_HELPER), encoding="utf-8")
+                  bumped.append(str(p.relative_to(root)))
+
+          print("patched files:", len(changed))
+          for rel in changed:
+              print(" ", rel)
+          print("bumped site-helper refs in", len(bumped), "files")
+          PYEOF
+
+      - name: Check the changed JavaScript
+        run: |
+          set -e
+          for f in student-services/student-check.js study-tools/tab-launcher.js study-helper.js ad-sw.js study-tools/site-helper.js; do node --check "$f"; done
+          echo "syntax ok"
+
+      - name: Commit and push as the bot
+        run: |
+          set -e
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then echo "nothing to commit"; exit 0; fi
+          git commit -m "Turn off the remaining popups for now"
+          git push origin HEAD:main
+
+      - name: Remove this temporary workflow
+        run: |
+          set -e
+          git rm .github/workflows/tmp-popups-off2.yml
+          git commit -m "Remove the temporary popup workflow"
+          git push origin HEAD:main
