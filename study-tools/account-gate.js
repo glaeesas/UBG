@@ -1244,23 +1244,6 @@
   function bootWithSignInOff() {
     setLocked(false);
 
-    var markerReady = setGameMarker(true);
-    var target = nextGameTarget() || loginPageDestination();
-    if (target) {
-      /* Forward only once so an old cached worker cannot make a loop. */
-      var firstHop = false;
-      try {
-        var hopKey = 'nx_signin_off_hop';
-        firstHop = sessionStorage.getItem(hopKey) !== target;
-        if (firstHop) sessionStorage.setItem(hopKey, target);
-      } catch (e) {
-        firstHop = true;
-      }
-      if (firstHop) {
-        markerReady.then(function () { window.location.replace(target); });
-      }
-    }
-
     if (gate) {
       gate.hidden = true;
       gate.classList.add('is-done');
@@ -1278,6 +1261,31 @@
       document.addEventListener('DOMContentLoaded', hideSignInControls);
     } else {
       hideSignInControls();
+    }
+
+    var markerReady = setGameMarker(true);
+
+    /* A sign-in page goes straight back to the site. loginPageDestination()
+       checks the target and never returns a sign-in page, so this cannot loop. */
+    var pageTarget = loginPageDestination();
+    if (pageTarget) {
+      window.location.replace(pageTarget);
+      return;
+    }
+
+    /* An old sign-in redirect goes on to the game the visitor wanted. Skip the
+       same hop for five seconds only, so an old cached worker cannot make a
+       loop while a later click on the same link still works. */
+    var gameTarget = nextGameTarget();
+    if (!gameTarget) return;
+    var hopBlocked = false;
+    try {
+      var lastHop = JSON.parse(sessionStorage.getItem('nx_signin_off_hop') || 'null');
+      if (lastHop && lastHop.target === gameTarget && Date.now() - lastHop.time < 5000) hopBlocked = true;
+      sessionStorage.setItem('nx_signin_off_hop', JSON.stringify({ target: gameTarget, time: Date.now() }));
+    } catch (e) { /* ignore */ }
+    if (!hopBlocked) {
+      markerReady.then(function () { window.location.replace(gameTarget); });
     }
   }
 
