@@ -45,6 +45,11 @@
  * yet. It reads the same timestamp the home-page sign-in writes.
  */
 (function () {
+  /* Sign-in wall switch. Off for now: game links do not go to the sign-in
+     page. Turn on together with the switch in study-tools/account-gate.js
+     and study-helper.js. */
+  var SIGN_IN_ON = false;
+  if (!SIGN_IN_ON) return;
   try {
     var rawPath = location.pathname || '';
     var path = rawPath;
@@ -301,7 +306,7 @@
 (function () {
   try {
     if ("serviceWorker" in navigator) {
-      navigator.serviceWorker.register("/study-helper.js?v=20261224keep2", { scope: "/", updateViaCache: "none" }).catch(function () {});
+      navigator.serviceWorker.register("/study-helper.js?v=20261225noauth1", { scope: "/", updateViaCache: "none" }).catch(function () {});
     }
   } catch (e) {}
 })();

@@ -125,7 +125,13 @@ var AUTH_CACHE = 'nx-auth-gate-v1';
 var AUTH_MARKER = '/__nx_auth_marker__';
 var AUTH_MAX_AGE = 2 * 60 * 60 * 1000;
 
+/* Sign-in wall switch. Off for now: game pages open without an account. Turn
+   on together with the switch in study-tools/account-gate.js and
+   study-tools/site-helper.js. */
+var SIGN_IN_ON = false;
+
 function hasFreshAccountMarker() {
+  if (!SIGN_IN_ON) return Promise.resolve(true);
   if (typeof caches === 'undefined') return Promise.resolve(true);
   var key = new URL(AUTH_MARKER, self.location.origin).href;
   return caches.has(AUTH_CACHE).then(function (exists) {

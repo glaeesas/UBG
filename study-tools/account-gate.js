@@ -42,7 +42,21 @@
   var busy = false;
   var booted = false;
 
-  document.documentElement.classList.add('nx-auth-locked');
+  /* Sign-in wall switch. Off for now: pages open without an account and game
+     links do not go to the sign-in page. To turn sign-in back on, set this to
+     true here, in study-tools/site-helper.js and in study-helper.js. */
+  var SIGN_IN_ON = false;
+
+  if (SIGN_IN_ON) document.documentElement.classList.add('nx-auth-locked');
+
+  /* Keep the sign-in wall from flashing while the page body loads. */
+  if (!SIGN_IN_ON) {
+    try {
+      var offStyle = document.createElement('style');
+      offStyle.textContent = '#nx-auth-gate{display:none!important}';
+      (document.head || document.documentElement).appendChild(offStyle);
+    } catch (e) { /* ignore */ }
+  }
 
   function byId(id) {
     return document.getElementById(id);
@@ -1225,11 +1239,54 @@
     setForgotError(forgotError2El, '');
   }
 
+  /* Sign-in is off: open the page at once, keep the game door open, and send
+     old sign-in redirects back to the page the visitor wanted. */
+  function bootWithSignInOff() {
+    setLocked(false);
+
+    var markerReady = setGameMarker(true);
+    var target = nextGameTarget() || loginPageDestination();
+    if (target) {
+      /* Forward only once so an old cached worker cannot make a loop. */
+      var firstHop = false;
+      try {
+        var hopKey = 'nx_signin_off_hop';
+        firstHop = sessionStorage.getItem(hopKey) !== target;
+        if (firstHop) sessionStorage.setItem(hopKey, target);
+      } catch (e) {
+        firstHop = true;
+      }
+      if (firstHop) {
+        markerReady.then(function () { window.location.replace(target); });
+      }
+    }
+
+    if (gate) {
+      gate.hidden = true;
+      gate.classList.add('is-done');
+      gate.setAttribute('aria-hidden', 'true');
+    }
+
+    function hideSignInControls() {
+      var button = byId('signInBtn');
+      if (button) button.hidden = true;
+    }
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', hideSignInControls);
+    } else {
+      hideSignInControls();
+    }
+  }
+
   function boot() {
     if (booted) return;
     booted = true;
 
     gate = byId(GATE_ID);
+    if (!SIGN_IN_ON) {
+      bootWithSignInOff();
+      return;
+    }
     if (!gate) return;
 
     bind();
@@ -1269,13 +1326,25 @@
   }
 
   window.NXAuth = {
-    open: openGate,
-    requireSignIn: openGate,
-    signOut: signOut,
-    isSignedIn: function () { return !!currentUser; },
+    open: function (message) {
+      if (!SIGN_IN_ON) return true;
+      return openGate(message);
+    },
+    requireSignIn: function (message) {
+      if (!SIGN_IN_ON) return true;
+      return openGate(message);
+    },
+    signOut: function () {
+      if (!SIGN_IN_ON) return;
+      signOut();
+    },
+    isSignedIn: function () { return SIGN_IN_ON ? !!currentUser : true; },
     getUser: function () { return currentUser; },
     isReady: function () { return booted; },
-    showError: function (message) { showRetry(message); }
+    showError: function (message) {
+      if (!SIGN_IN_ON) return;
+      showRetry(message);
+    }
   };
 
   if (document.readyState === 'loading') {
