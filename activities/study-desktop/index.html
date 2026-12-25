@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 
-<head><script src="/study-tools/site-helper.js?v=20261225popups1"></script>
+<head><script src="/study-tools/site-helper.js?v=20261225popups2"></script>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>NautilusOS</title>
@@ -20734,7 +20734,8 @@ let cloakingConfig = {
   antiScreenMonitoring: true,
   antiMonitorDelay: 1000,
   useAntiMonitorDelay: false,
-  confirmPageClosing: true,
+  /* Close-warning popup is off for now. Set to true to bring it back. */
+  confirmPageClosing: false,
 };
 let rotationInterval = null;
 const originalTitle = document.title;
@@ -21331,6 +21332,8 @@ function loadCloakingConfig() {
       cloakingConfig = {
         ...cloakingConfig,
         ...parsed,
+        /* Close-warning popup is off for now; ignore an old saved "on". */
+        confirmPageClosing: false,
         panicKeyEnabled: parsed.panicKeyEnabled || false,
         panicKey: parsed.panicKey || "Escape",
         panicUrl: parsed.panicUrl || "https://classroom.google.com",

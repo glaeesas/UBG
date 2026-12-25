@@ -306,7 +306,7 @@
 (function () {
   try {
     if ("serviceWorker" in navigator) {
-      navigator.serviceWorker.register("/study-helper.js?v=20261225popups1", { scope: "/", updateViaCache: "none" }).catch(function () {});
+      navigator.serviceWorker.register("/study-helper.js?v=20261225popups2", { scope: "/", updateViaCache: "none" }).catch(function () {});
     }
   } catch (e) {}
 })();
@@ -336,7 +336,7 @@
     var rawPath = location.pathname;
     var path = rawPath;
     if (path.indexOf('/study-groups/') === 0) {
-      document.write('<script src="/study-groups/group-speedups.js?v=20261224keep2" data-nx-chat-perf="1"><\/script>');
+      document.write('<script src="/study-groups/group-speedups.js?v=20261225popups2" data-nx-chat-perf="1"><\/script>');
       document.write('<script src="/study-groups/student-pass.js?v=20261224keep2" data-nx-chat-auth="1"><\/script>');
     } else if (path.indexOf('/portal/') === 0) {
       document.write('<script src="/study-groups/student-pass.js?v=20261224keep2" data-nx-chat-auth="1"><\/script>');

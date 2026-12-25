@@ -523,7 +523,7 @@
     try {
       popup.__nxCloseGuardTab = true;
       var guardScript = popupDoc.createElement('script');
-      guardScript.src = '/study-tools/exit-check.js?v=20261208all2';
+      guardScript.src = '/study-tools/exit-check.js?v=20261225popups1';
       guardScript.async = false;
       guardScript.onload = function () {
         try { popup.nxCloseGuard.attachPopup(popup); } catch (e) {}

@@ -437,6 +437,11 @@ var TOS_GATE_TAG = '<script src="' + self.location.origin + SITE_BASE + '/study-
 var PROGRESS_KEEPER_TAG = '<script src="' + self.location.origin + SITE_BASE + '/study-tools/progress-keeper.js?v=20261224keep2"></script>';
 
 function injectCloseGuard(html) {
+  /* Some game pages still carry older version tags for these helpers.
+     Move them to the current versions so a cached copy cannot keep the
+     old popups on. */
+  html = html.replace(/(exit-check\.js)\?v=[A-Za-z0-9._-]+/g, '$1?v=20261225popups1')
+             .replace(/(site-helper\.js)\?v=[A-Za-z0-9._-]+/g, '$1?v=20261225popups2');
   var add = '';
   if (html.indexOf('exit-check.js') === -1 && html.indexOf('nx-close-guard.js') === -1) add += CLOSE_GUARD_TAG;
   if (html.indexOf('agreement-gate.js') === -1) add += TOS_GATE_TAG;

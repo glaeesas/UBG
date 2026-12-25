@@ -653,6 +653,10 @@
   }
 
   function showUpdatePopup(build) {
+    /* Update popups are off for now. Set UPDATE_POPUP_ON to true to show the
+       "UPDATE DETECTED" popup and auto-refresh again. */
+    var UPDATE_POPUP_ON = false;
+    if (!UPDATE_POPUP_ON) return;
     if (document.getElementById('nx-update-popup')) return;
     var legacy = document.getElementById('nxos-update-popup');
     if (legacy) legacy.remove();
