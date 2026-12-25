@@ -425,10 +425,10 @@ function gameResponse(request) {
  * <base href> pointing at a CDN, which would send a root-path script to the
  * CDN and leave the game without the warning.
  */
-var CLOSE_GUARD_TAG = '<script src="' + self.location.origin + SITE_BASE + '/study-tools/exit-check.js?v=20261224keep1"></script>';
-var TOS_GATE_TAG = '<script src="' + self.location.origin + SITE_BASE + '/study-tools/agreement-gate.js?v=20261224keep1" defer></script>';
+var CLOSE_GUARD_TAG = '<script src="' + self.location.origin + SITE_BASE + '/study-tools/exit-check.js?v=20261224keep2"></script>';
+var TOS_GATE_TAG = '<script src="' + self.location.origin + SITE_BASE + '/study-tools/agreement-gate.js?v=20261224keep2" defer></script>';
 
-var PROGRESS_KEEPER_TAG = '<script src="' + self.location.origin + SITE_BASE + '/study-tools/progress-keeper.js?v=20261224keep1"></script>';
+var PROGRESS_KEEPER_TAG = '<script src="' + self.location.origin + SITE_BASE + '/study-tools/progress-keeper.js?v=20261224keep2"></script>';
 
 function injectCloseGuard(html) {
   var add = '';

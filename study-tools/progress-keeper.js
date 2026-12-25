@@ -15,12 +15,16 @@
  *    Old keys are left in place.
  *
  * 2. IndexedDB:
- *    Emscripten IDBFS save databases are named "EM_FS_" + the page path
- *    (used by Unity PlayerPrefs/saves, EmulatorJS and other Emscripten
- *    games). The old "EM_FS_/g/<code>/..." (and /UBG/..., /Games/<name>/...)
- *    records are copied into the "EM_FS_/lessons/<slug>/..." database the
- *    game opens now. The game's indexedDB.open() call waits for that copy,
- *    so it reads the old records on the first try. Old databases stay.
+ *    a) Unity WebGL keeps PlayerPrefs and saved files in the "/idbfs"
+ *       database under "/idbfs/<md5 of page folder URL>/...". The records
+ *       saved under the md5 of the old page folder (/g/<code>, /g/<name>,
+ *       /Games/<name>, /UBG/... on the old addresses) are copied to the
+ *       md5 of the new /lessons/<slug>/ folder.
+ *    b) Emscripten IDBFS save databases named "EM_FS_" + the page path
+ *       get the same old-folder to new-folder copy.
+ *    Both run inside the game's indexedDB.open() call and finish before the
+ *    game gets the database, so it reads the old records on the first try.
+ *    Old records and databases stay in place.
  */
 (function () {
   'use strict';
@@ -540,6 +544,217 @@
       }).catch(function () {});
     }
 
+    /* ---- Unity WebGL: /idbfs/<md5 of page folder URL> ---- */
+
+    /* Small MD5 (hex) for folder URL hashes. URLs here are plain ASCII. */
+    var MD5_S = [7, 12, 17, 22, 7, 12, 17, 22, 7, 12, 17, 22, 7, 12, 17, 22,
+      5, 9, 14, 20, 5, 9, 14, 20, 5, 9, 14, 20, 5, 9, 14, 20,
+      4, 11, 16, 23, 4, 11, 16, 23, 4, 11, 16, 23, 4, 11, 16, 23,
+      6, 10, 15, 21, 6, 10, 15, 21, 6, 10, 15, 21, 6, 10, 15, 21];
+    var MD5_K = [];
+    for (var mi = 0; mi < 64; mi++) MD5_K[mi] = Math.floor(Math.abs(Math.sin(mi + 1)) * 4294967296) | 0;
+
+    function md5Hex(str) {
+      var s = String(str);
+      var msg = [];
+      for (var i = 0; i < s.length; i++) {
+        var c = s.charCodeAt(i);
+        if (c < 128) msg.push(c);
+        else if (c < 2048) msg.push(192 | (c >> 6), 128 | (c & 63));
+        else if (c < 55296 || c > 57343) msg.push(224 | (c >> 12), 128 | ((c >> 6) & 63), 128 | (c & 63));
+        else {
+          i++;
+          c = 65536 + (((c & 1023) << 10) | (s.charCodeAt(i) & 1023));
+          msg.push(240 | (c >> 18), 128 | ((c >> 12) & 63), 128 | ((c >> 6) & 63), 128 | (c & 63));
+        }
+      }
+      var bitLen = msg.length * 8;
+      msg.push(128);
+      while (msg.length % 64 !== 56) msg.push(0);
+      var hi = Math.floor(bitLen / 4294967296) | 0;
+      var lo = bitLen | 0;
+      msg.push(lo & 255, (lo >>> 8) & 255, (lo >>> 16) & 255, (lo >>> 24) & 255,
+        hi & 255, (hi >>> 8) & 255, (hi >>> 16) & 255, (hi >>> 24) & 255);
+      var a0 = 0x67452301, b0 = 0xefcdab89 | 0, c0 = 0x98badcfe | 0, d0 = 0x10325476;
+      for (var off = 0; off < msg.length; off += 64) {
+        var M = [];
+        for (var j = 0; j < 16; j++) {
+          M[j] = msg[off + j * 4] | (msg[off + j * 4 + 1] << 8) | (msg[off + j * 4 + 2] << 16) | (msg[off + j * 4 + 3] << 24);
+        }
+        var A = a0, B = b0, C = c0, D = d0;
+        for (var r = 0; r < 64; r++) {
+          var F, g;
+          if (r < 16) { F = (B & C) | (~B & D); g = r; }
+          else if (r < 32) { F = (D & B) | (~D & C); g = (5 * r + 1) % 16; }
+          else if (r < 48) { F = B ^ C ^ D; g = (3 * r + 5) % 16; }
+          else { F = C ^ (B | ~D); g = (7 * r) % 16; }
+          F = (F + A + MD5_K[r] + M[g]) | 0;
+          A = D; D = C; C = B;
+          B = (B + ((F << MD5_S[r]) | (F >>> (32 - MD5_S[r])))) | 0;
+        }
+        a0 = (a0 + A) | 0; b0 = (b0 + B) | 0; c0 = (c0 + C) | 0; d0 = (d0 + D) | 0;
+      }
+      function hex(v) {
+        var out = '';
+        for (var k = 0; k < 4; k++) {
+          var b = (v >>> (k * 8)) & 255;
+          out += (b < 16 ? '0' : '') + b.toString(16);
+        }
+        return out;
+      }
+      return hex(a0) + hex(b0) + hex(c0) + hex(d0);
+    }
+
+    var idbfsNewHashes = [];
+    var idbfsOldHashes = [];
+    if (isLessonPage) {
+      var pageDir = path;
+      if (pageDir.charAt(pageDir.length - 1) === '/') {
+        pageDir = pageDir.slice(0, -1);
+      } else {
+        var dirSlash = pageDir.lastIndexOf('/');
+        pageDir = dirSlash > 0 ? pageDir.slice(0, dirSlash) : '';
+      }
+      var subDir = pageDir.indexOf(folderActual) === 0 ? pageDir.slice(folderActual.length) : '';
+      var newBase = origin + pageDir;
+      var newUrls = [newBase, newBase + '/', origin + path];
+      for (var nu = 0; nu < newUrls.length; nu++) {
+        var nh = md5Hex(newUrls[nu]);
+        if (idbfsNewHashes.indexOf(nh) === -1) idbfsNewHashes.push(nh);
+      }
+      var hashOrigins = ['https://glaxyias.github.io', 'http://glaxyias.github.io',
+        'https://glaeesas.github.io', 'http://glaeesas.github.io'];
+      if (hashOrigins.indexOf(origin) === -1) hashOrigins.push(origin);
+      /* Newest old address first: /g/<code> on the root site, then the old
+         /UBG copy, then older name-based folders. */
+      var hashFolders = [];
+      var tagsOrder = [info[0], info[1]];
+      var preOrder = ['/g/', '/Games/'];
+      for (var t2 = 0; t2 < tagsOrder.length; t2++) {
+        if (!tagsOrder[t2]) continue;
+        for (var p2 = 0; p2 < preOrder.length; p2++) {
+          var hsBase = preOrder[p2] + tagsOrder[t2];
+          hashFolders.push(hsBase);
+          hashFolders.push('/UBG' + hsBase);
+        }
+      }
+      for (var hf = 0; hf < hashFolders.length; hf++) {
+        for (var ho = 0; ho < hashOrigins.length; ho++) {
+          var dirUrl = hashOrigins[ho] + hashFolders[hf] + subDir;
+          var urls = [dirUrl, dirUrl + '/', dirUrl + '/index.html'];
+          if (curRest && curRest !== '/index.html' && curRest !== '/' && curRest.charAt(0) === '/') {
+            urls.push(hashOrigins[ho] + hashFolders[hf] + curRest);
+          }
+          for (var u = 0; u < urls.length; u++) {
+            var oh = md5Hex(urls[u]);
+            if (idbfsNewHashes.indexOf(oh) === -1 && idbfsOldHashes.indexOf(oh) === -1) idbfsOldHashes.push(oh);
+          }
+        }
+      }
+    }
+
+    function planIdbfsMoves(allKeys) {
+      var moves = [];
+      if (!idbfsOldHashes.length || !idbfsNewHashes.length) return moves;
+      var head = '/idbfs/';
+      var planned = {};
+      for (var i = 0; i < idbfsOldHashes.length; i++) {
+        var fromHead = head + idbfsOldHashes[i];
+        for (var k = 0; k < allKeys.length; k++) {
+          var key = allKeys[k];
+          if (typeof key !== 'string') continue;
+          if (key !== fromHead && key.indexOf(fromHead + '/') !== 0) continue;
+          var suffix = key.slice(fromHead.length);
+          for (var j = 0; j < idbfsNewHashes.length; j++) {
+            var to = head + idbfsNewHashes[j] + suffix;
+            if (to === key || planned[to]) continue;
+            planned[to] = true;
+            moves.push({ from: key, to: to });
+          }
+        }
+      }
+      return moves;
+    }
+
+    function migrateIdbfs(factory, version) {
+      return new Promise(function (resolve) {
+        var created = false;
+        var req;
+        try { req = nativeOpen.call(factory, '/idbfs'); } catch (e) { resolve(); return; }
+        req.onupgradeneeded = function () { created = true; };
+        req.onsuccess = function () {
+          var db = req.result;
+          if (created) {
+            try { db.close(); } catch (e) {}
+            try { factory.deleteDatabase('/idbfs'); } catch (e) {}
+            resolve();
+            return;
+          }
+          var defs;
+          try { defs = storeDefsFor(db); } catch (e) { defs = []; }
+          if (!defs.length || !db.objectStoreNames.contains('FILE_DATA')) {
+            try { db.close(); } catch (e) {}
+            resolve();
+            return;
+          }
+          var keysReq;
+          try { keysReq = db.transaction(['FILE_DATA'], 'readonly').objectStore('FILE_DATA').getAllKeys(); }
+          catch (e) { try { db.close(); } catch (e2) {} resolve(); return; }
+          keysReq.onsuccess = function () {
+            var allKeys = keysReq.result || [];
+            try { db.close(); } catch (e) {}
+            var moves = planIdbfsMoves(allKeys);
+            if (!moves.length) { resolve(); return; }
+            openTarget(factory, '/idbfs', version, defs).then(function (targetDb) {
+              var tx;
+              try { tx = targetDb.transaction(['FILE_DATA'], 'readwrite'); }
+              catch (e) { try { targetDb.close(); } catch (e2) {} resolve(); return; }
+              var st = tx.objectStore('FILE_DATA');
+              var done = false;
+              function finish() {
+                if (done) return;
+                done = true;
+                try { targetDb.close(); } catch (e) {}
+                resolve();
+              }
+              tx.oncomplete = finish;
+              tx.onerror = finish;
+              tx.onabort = finish;
+              var have = {};
+              var kReq;
+              try { kReq = st.getAllKeys(); } catch (e) { finish(); return; }
+              kReq.onsuccess = function () {
+                var existing = kReq.result || [];
+                for (var i = 0; i < existing.length; i++) {
+                  try { have[keyId(existing[i])] = true; } catch (e) {}
+                }
+                for (var j = 0; j < moves.length; j++) {
+                  var mv = moves[j];
+                  var id;
+                  try { id = keyId(mv.to); } catch (e) { continue; }
+                  if (have[id]) continue;
+                  have[id] = true;
+                  (function (move) {
+                    try {
+                      var getReq = st.get(move.from);
+                      getReq.onsuccess = function () {
+                        if (getReq.result === undefined) return;
+                        try { st.put(getReq.result, move.to); } catch (e) {}
+                      };
+                    } catch (e) {}
+                  })(mv);
+                }
+              };
+              kReq.onerror = finish;
+            }, function () { resolve(); });
+          };
+          keysReq.onerror = function () { try { db.close(); } catch (e) {} resolve(); };
+        };
+        req.onerror = function () { resolve(); };
+        req.onblocked = function () { resolve(); };
+      });
+    }
+
     var migrations = {};
 
     /* Stand-in IDBOpenDBRequest handed back while the copy finishes. Game
@@ -598,7 +813,11 @@
         req.onblocked = function (ev) { fire('blocked', ev); };
       }
       var job = migrations[targetName];
-      if (!job) job = migrations[targetName] = runMigration(factory, targetName, version, oldNames);
+      if (!job) {
+        job = migrations[targetName] = oldNames
+          ? runMigration(factory, targetName, version, oldNames)
+          : migrateIdbfs(factory, version);
+      }
       job.then(start, start);
       return proxy;
     }
@@ -606,6 +825,12 @@
     function patchedOpen(name, version) {
       var factory = this;
       if (typeof name !== 'string' || !isLessonPage) return nativeOpen.apply(factory, arguments);
+      if (name === '/idbfs') {
+        if (knownNames !== undefined && knownNames !== null && knownNames.indexOf('/idbfs') === -1) {
+          return nativeOpen.apply(factory, arguments);
+        }
+        return wrapRequest(factory, '/idbfs', version, null);
+      }
       var mm = targetRe.exec(name);
       if (!mm) return nativeOpen.apply(factory, arguments);
       var dbPath = mm[2];
