@@ -1,0 +1,48 @@
+name: One-time old images and old save rescue
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/nx-keep.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  keep:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Unpack the patch script
+        run: |
+          python3 -c "import base64, glob, zlib; s = ''.join(open(p).read().strip() for p in sorted(glob.glob('.nx_tmp/keep_py.z.b64.p*'))); open('.nx_tmp/_keep.py', 'wb').write(zlib.decompress(base64.b64decode(s + '=' * (-len(s) % 4))))"
+      - name: Apply old images and old save script
+        run: python3 .nx_tmp/_keep.py
+      - name: Check edited files
+        run: |
+          node --check study-helper.js
+          node --check study-tools/progress-keeper.js
+          grep -q "progress-keeper.js?v=20261224keep1" study-helper.js
+          grep -q "20261224keep1" study-tools/site-helper.js
+          grep -q "20261224keep1" 404.html
+          test -s imgs/newpfp.png
+          test -s "imgs/Screenshot 2026-09-26 15.55.05.png"
+          test -s "imgs/Screenshot 2026-01-27 8.17.07 PM.png"
+          test -s imgs/download.jpeg
+          test -s imgs/IMG_20260707_201535.jpg
+          test -s imgs/default-avatar.png
+          test -s imgs/default-default-profile-picture.jpeg
+          test -s imgs/nullx-logo.png
+      - name: Commit and remove temp files
+        run: |
+          rm -rf .nx_tmp .github/workflows/nx-keep.yml
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -A
+          git commit -q -m 'Restore old images and move old game saves to new paths'
+          git push
