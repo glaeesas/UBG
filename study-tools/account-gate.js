@@ -1269,7 +1269,10 @@
 
     function hideSignInControls() {
       var button = byId('signInBtn');
-      if (button) button.hidden = true;
+      if (button) {
+        button.hidden = true;
+        button.style.setProperty('display', 'none', 'important');
+      }
     }
     if (document.readyState === 'loading') {
       document.addEventListener('DOMContentLoaded', hideSignInControls);
