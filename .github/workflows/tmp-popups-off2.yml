@@ -116,9 +116,9 @@ jobs:
           # Point every page at the updated site-helper.js.
           bumped = []
           for p in root.rglob("*"):
-              if not p.is_file() or p.suffix.lower() not in (".html", ".js", ".json", ".yml", ".py"):
+              if not p.is_file() or p.suffix.lower() not in (".html", ".js"):
                   continue
-              if ".git" in p.parts:
+              if ".git" in p.parts or ".github" in p.parts:
                   continue
               try:
                   t = p.read_text(encoding="utf-8")
