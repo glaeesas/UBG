@@ -1,0 +1,56 @@
+name: Hide the sign-in button while sign-in is off
+
+on:
+  push:
+    branches: ["main"]
+    paths:
+      - '.github/workflows/nx-noauth-fix.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the site source
+        uses: actions/checkout@v4
+
+      - name: Apply the change
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import pathlib
+          import sys
+
+          p = pathlib.Path('study-tools/account-gate.js')
+          s = p.read_text(encoding='utf-8')
+          old = "    function hideSignInControls() {\n      var button = byId('signInBtn');\n      if (button) button.hidden = true;\n    }"
+          new = "    function hideSignInControls() {\n      var button = byId('signInBtn');\n      if (button) {\n        button.hidden = true;\n        button.style.setProperty('display', 'none', 'important');\n      }\n    }"
+          if s.count(old) != 1:
+              sys.exit('sign-in hide block not found once')
+          p.write_text(s.replace(old, new), encoding='utf-8')
+
+          bumped = 0
+          for q in sorted(pathlib.Path('.').rglob('*.html')) + sorted(pathlib.Path('.').rglob('*.js')):
+              if '.git' in q.parts:
+                  continue
+              t = q.read_text(encoding='utf-8')
+              o = t
+              t = t.replace('account-gate.js?v=20261225noauth1', 'account-gate.js?v=20261225noauth2')
+              if t != o:
+                  q.write_text(t, encoding='utf-8')
+                  bumped += 1
+          print('account-gate links bumped:', bumped)
+          PY
+          git status --short
+          git diff --stat
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Hide the sign-in button while sign-in is off"
+          git push origin HEAD:main
+          git rm -q .github/workflows/nx-noauth-fix.yml
+          git commit -m "Remove the one-time workflow"
+          git push origin HEAD:main
